@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { FileText, Plus, X, Loader2, AlertCircle, Paperclip, Trash2, ExternalLink } from 'lucide-react';
+import { FileText, Plus, X, Loader2, AlertCircle, Paperclip, Trash2, ExternalLink, Pencil, Lock } from 'lucide-react';
+import { useDialog } from '@/components/ui/Dialog';
 import api from '@/lib/api';
 import { TIPOS_PROJETO, MAJORITY_LABEL, MAJORITY_HELP, requiredVotes, useChamberRules, type Majority } from '@/lib/legislativo';
 import { MEMBER_ROLES } from '@/lib/auth';
@@ -45,6 +46,9 @@ export default function PautaPage() {
   const [items, setItems] = useState<AgendaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [editTarget, setEditTarget] = useState<AgendaItem | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const dialog = useDialog();
 
   const fetchSession = useCallback(async () => {
     if (!user?.chamberId) return;
@@ -72,6 +76,25 @@ export default function PautaPage() {
   useEffect(() => { reload(); }, [reload]);
 
   const canCreate = user?.role === 'presidente' && (session?.status === 'em_andamento' || session?.status === 'agendada');
+  // Editar/excluir: presidente, e só enquanto o projeto não foi a votação
+  const canManage = user?.role === 'presidente';
+  const cols = `40px 130px 1fr 90px 110px${canManage ? ' 84px' : ''}`;
+
+  async function removeItem(item: AgendaItem) {
+    const ok = await dialog.confirm({
+      title: 'Excluir este item da pauta?',
+      message: <><b>{item.number}</b> · {item.title}<br />Esta ação não pode ser desfeita.</>,
+      tone: 'danger', confirmLabel: 'Excluir item',
+    });
+    if (!ok) return;
+    setDeleting(item.id);
+    try {
+      await api.delete(`/agenda/${item.id}`);
+      await reload();
+    } catch (err: any) {
+      await dialog.alert({ title: 'Não foi possível excluir', message: err?.response?.data?.message ?? 'Tente novamente.', tone: 'danger' });
+    } finally { setDeleting(null); }
+  }
 
   if (loading) return <div className="p-8"><Spinner /></div>;
 
@@ -109,15 +132,15 @@ export default function PautaPage() {
       ) : (
         <div className="bg-white rounded-xl overflow-hidden" style={{ border: '1px solid rgba(15,23,42,0.08)' }}>
           {/* Header row */}
-          <div style={{ display: 'grid', gridTemplateColumns: '40px 130px 1fr 90px 110px', gap: 12, alignItems: 'center', padding: '10px 20px', borderBottom: '1px solid rgba(15,23,42,0.06)', background: '#F6F7F9' }}>
-            {['#', 'NÚMERO', 'TÍTULO / AUTOR', 'VOTAÇÃO', 'STATUS'].map(h => (
+          <div style={{ display: 'grid', gridTemplateColumns: cols, gap: 12, alignItems: 'center', padding: '10px 20px', borderBottom: '1px solid rgba(15,23,42,0.06)', background: '#F6F7F9' }}>
+            {['#', 'NÚMERO', 'TÍTULO / AUTOR', 'VOTAÇÃO', 'STATUS', ...(canManage ? [''] : [])].map(h => (
               <span key={h} className="font-mono-jet text-[10px] font-semibold" style={{ color: '#8A94A2', letterSpacing: '0.07em' }}>{h}</span>
             ))}
           </div>
           {items.map((item, i) => {
             const st = STATUS_STYLE[item.status];
             return (
-              <div key={item.id} style={{ display: 'grid', gridTemplateColumns: '40px 130px 1fr 90px 110px', gap: 12, alignItems: 'center', padding: '14px 20px', borderBottom: i < items.length - 1 ? '1px solid rgba(15,23,42,0.05)' : 'none' }}>
+              <div key={item.id} style={{ display: 'grid', gridTemplateColumns: cols, gap: 12, alignItems: 'center', padding: '14px 20px', borderBottom: i < items.length - 1 ? '1px solid rgba(15,23,42,0.05)' : 'none' }}>
                 {/* Index */}
                 <span className="font-mono-jet font-bold text-xs" style={{ color: '#8A94A2' }}>
                   {String(i + 1).padStart(2, '0')}
@@ -157,6 +180,24 @@ export default function PautaPage() {
                 {/* Status */}
                 <span className="text-xs px-2.5 py-1 rounded-full font-semibold font-mono-jet w-fit"
                       style={{ background: st.bg, color: st.color }}>{st.label}</span>
+                {canManage && (
+                  item.status === 'pendente' ? (
+                    <div className="flex items-center justify-end gap-1">
+                      <button onClick={() => setEditTarget(item)} title="Editar item" aria-label={`Editar ${item.number}`}
+                              className="w-8 h-8 flex items-center justify-center rounded-lg transition-colors text-slate-500 hover:bg-slate-100 hover:text-[#1447E6]">
+                        <Pencil size={14} />
+                      </button>
+                      <button onClick={() => removeItem(item)} disabled={deleting === item.id} title="Excluir item" aria-label={`Excluir ${item.number}`}
+                              className="w-8 h-8 flex items-center justify-center rounded-lg transition-colors text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50">
+                        {deleting === item.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="flex justify-end pr-2.5" title={item.status === 'em_votacao' ? 'Em votação: não pode ser alterado' : 'Já votado: não pode ser alterado'}>
+                      <Lock size={13} style={{ color: '#B6BDC8' }} />
+                    </span>
+                  )
+                )}
               </div>
             );
           })}
@@ -167,19 +208,29 @@ export default function PautaPage() {
         <NewItemModal sessionId={session.id} chamberId={user!.chamberId!} orderIndex={items.length}
           onClose={() => setShowModal(false)} onCreated={() => { setShowModal(false); reload(); }} />
       )}
+      {editTarget && session && (
+        <NewItemModal sessionId={session.id} chamberId={user!.chamberId!} orderIndex={editTarget.orderIndex} item={editTarget}
+          onClose={() => setEditTarget(null)} onCreated={() => { setEditTarget(null); reload(); }} />
+      )}
     </div>
   );
 }
 
 interface VereadorOption { id: string; name: string; party?: string | null; role: string; }
 
-function NewItemModal({ sessionId, chamberId, orderIndex, onClose, onCreated }: {
+function NewItemModal({ sessionId, chamberId, orderIndex, onClose, onCreated, item }: {
   sessionId: string; chamberId: string; orderIndex: number; onClose: () => void; onCreated: () => void;
+  /** Presente = edição do item (só pendente). */
+  item?: AgendaItem;
 }) {
+  const isEdit = !!item;
   const [form, setForm] = useState({
-    number: '', type: 'Projeto de Lei', title: '', description: '',
-    authorName: '', votingType: 'aberta', quorumMinimum: '', majority: '' as Majority | '',
+    number: item?.number ?? '', type: item?.type ?? 'Projeto de Lei', title: item?.title ?? '', description: item?.description ?? '',
+    authorName: item?.authorName ?? '', votingType: item?.votingType ?? 'aberta',
+    quorumMinimum: item ? String(item.quorumMinimum) : '', majority: (item?.majority ?? '') as Majority | '',
   });
+  // PDF já anexado (edição): mantém, troca por um novo ou remove
+  const [currentPdf, setCurrentPdf] = useState<string | null>(item?.pdfUrl ?? null);
   const { rules } = useChamberRules(chamberId);
   // Defaults do regimento: quórum padrão e maioria pelo tipo de matéria.
   const autoMajority = (type: string): Majority => rules?.majorityByType?.[type] ?? 'simples';
@@ -225,26 +276,34 @@ function NewItemModal({ sessionId, chamberId, orderIndex, onClose, onCreated }: 
         const { data: up } = await api.post('/upload/pdf', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
         pdfUrl = up.url;
       }
-      await api.post('/agenda', {
-        sessionId, chamberId, orderIndex,
+      const fields = {
         number: form.number, type: form.type, title: form.title,
         description: form.description || undefined,
         authorName: form.authorName,
         votingType: form.votingType,
         quorumMinimum: Number(form.quorumMinimum) || rules?.defaultQuorum || 1,
         majority: form.majority || autoMajority(form.type),
-        ...(pdfUrl ? { pdfUrl } : {}),
-      });
+      };
+      if (isEdit) {
+        await api.patch(`/agenda/${item!.id}`, {
+          ...fields,
+          description: form.description,
+          // novo PDF > remover (sem PDF atual) > manter
+          ...(pdfUrl ? { pdfUrl } : !currentPdf && item!.pdfUrl ? { pdfUrl: '' } : {}),
+        });
+      } else {
+        await api.post('/agenda', { sessionId, chamberId, orderIndex, ...fields, ...(pdfUrl ? { pdfUrl } : {}) });
+      }
       onCreated();
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Erro ao adicionar item');
+      setError(err.response?.data?.message || (isEdit ? 'Erro ao salvar o item' : 'Erro ao adicionar item'));
     } finally { setLoading(false); }
   }
 
   const fixedSuggestions = ['Executivo Municipal', 'Mesa Diretora', 'Comissão Permanente'];
 
   return (
-    <Modal title="Novo Item de Pauta" onClose={onClose}>
+    <Modal title={isEdit ? 'Editar Item de Pauta' : 'Novo Item de Pauta'} onClose={onClose}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <Field label="TIPO DE MATÉRIA" required>
           <Select ariaLabel="Tipo de matéria" value={form.type}
@@ -328,7 +387,21 @@ function NewItemModal({ sessionId, chamberId, orderIndex, onClose, onCreated }: 
 
         {/* PDF upload */}
         <Field label="DOCUMENTO PDF">
-          {pdfFile ? (
+          {!pdfFile && currentPdf ? (
+            <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-lg" style={{ border: '1px solid rgba(15,23,42,0.12)', background: 'white' }}>
+              <Paperclip size={14} style={{ color: '#1447E6', flexShrink: 0 }} />
+              <a href={`${API_BASE}${currentPdf}`} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0 text-sm font-semibold truncate hover:underline" style={{ color: '#0B1220' }}>
+                PDF atual
+              </a>
+              <button type="button" onClick={() => pdfRef.current?.click()} className="text-xs font-semibold px-2.5 py-1 rounded-md hover:bg-slate-100" style={{ color: '#1447E6' }}>
+                Trocar
+              </button>
+              <button type="button" onClick={() => setCurrentPdf(null)} title="Remover PDF"
+                      className="p-1.5 rounded-lg hover:bg-red-50 transition-colors flex-shrink-0" style={{ color: '#8A94A2' }}>
+                <Trash2 size={13} />
+              </button>
+            </div>
+          ) : pdfFile ? (
             <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-lg" style={{ border: '1px solid rgba(15,23,42,0.12)', background: 'white' }}>
               <Paperclip size={14} style={{ color: '#1447E6', flexShrink: 0 }} />
               <div className="flex-1 min-w-0">
@@ -353,7 +426,7 @@ function NewItemModal({ sessionId, chamberId, orderIndex, onClose, onCreated }: 
         </Field>
 
         {error && <ErrorBox msg={error} />}
-        <ModalActions onClose={onClose} loading={loading} label="Adicionar" />
+        <ModalActions onClose={onClose} loading={loading} label={isEdit ? 'Salvar alterações' : 'Adicionar'} />
       </form>
     </Modal>
   );
