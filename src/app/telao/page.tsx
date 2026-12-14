@@ -476,12 +476,28 @@ function gridFor(n: number) {
   return { cols, rows: Math.ceil(n / cols) };
 }
 
+/** Posição na Mesa Diretora (presidente, vice, 1º e 2º secretários); -1 = não é da Mesa. */
+function mesaRank(v: VereadorPresente): number {
+  if (v.role === 'presidente') return 0;
+  if (v.role === 'vice_presidente') return 1;
+  const t = (v.title ?? '').trim();
+  if (/^1[º°o]?\s*secret/i.test(t)) return 2;
+  if (/^2[º°o]?\s*secret/i.test(t)) return 3;
+  return -1;
+}
+
 function QuorumScreen({ header, vereadores, presentes, quorum, seats }: {
   header: React.ReactNode; vereadores: VereadorPresente[]; presentes: Set<string>; quorum: number; seats: number;
 }) {
   const presentCount = vereadores.filter(v => presentes.has(v.id)).length;
-  const { cols, rows } = gridFor(vereadores.length);
+  // Mesa Diretora numa fileira em cima; demais vereadores abaixo (até 7 por fileira)
+  const mesa = vereadores.filter(v => mesaRank(v) >= 0).sort((a, b) => mesaRank(a) - mesaRank(b));
+  const demais = vereadores.filter(v => mesaRank(v) < 0);
+  const split = mesa.length > 0 && demais.length > 0 && demais.length <= 7;
+  const { cols, rows } = split ? { cols: Math.max(mesa.length, demais.length), rows: 2 } : gridFor(vereadores.length);
   const photo = rows <= 1 ? 260 : rows === 2 ? 200 : rows === 3 ? 138 : 104;
+  // Mesma largura de card nas duas fileiras; a menor fica centralizada
+  const cardW = `calc((100% - ${cols - 1} * ${u(20)}) / ${cols})`;
   const ok = quorum > 0 && presentCount >= quorum;
   const pct = (n: number) => `${Math.min(100, (n / Math.max(seats, 1)) * 100)}%`;
 
@@ -492,8 +508,11 @@ function QuorumScreen({ header, vereadores, presentes, quorum, seats }: {
         {vereadores.length === 0 ? (
           <div className="h-full flex items-center justify-center" style={{ fontSize: u(28), color: C.dim }}>Carregando vereadores…</div>
         ) : (
-          <div className="h-full" style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)`, gap: u(20) }}>
-            {vereadores.map(v => {
+          <div className="h-full" style={split
+            ? { display: 'flex', flexDirection: 'column', gap: u(20) }
+            : { display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)`, gap: u(20) }}>
+            {(split ? [mesa, demais] : [vereadores]).map((group, gi) => {
+              const cards = group.map(v => {
               const on = presentes.has(v.id);
               return (
                 <div key={v.id} className="flex flex-col items-center justify-center text-center min-h-0"
@@ -523,6 +542,13 @@ function QuorumScreen({ header, vereadores, presentes, quorum, seats }: {
                         background: on ? 'rgba(34,197,94,0.16)' : 'rgba(255,255,255,0.05)', color: on ? '#4ADE80' : C.dim }}>
                     {on ? 'Presente' : 'Ausente'}
                   </span>
+                </div>
+              );
+              });
+              if (!split) return cards;
+              return (
+                <div key={gi} className="flex-1 min-h-0" style={{ display: 'grid', gridTemplateColumns: `repeat(${group.length}, ${cardW})`, justifyContent: 'center', gap: u(20) }}>
+                  {cards}
                 </div>
               );
             })}
@@ -718,18 +744,18 @@ function ReadingScreen({ header, reading, chamber }: { header: React.ReactNode; 
           </div>
         </section>
 
-        <section className="flex flex-col items-center justify-center text-center" style={{ flex: 1, borderRadius: u(28), padding: u(40), background: C.surface, border: `1px solid ${C.border}`, gap: u(18) }}>
+        <section className="flex flex-col items-center justify-center text-center" style={{ flex: 1.15, borderRadius: u(28), padding: u(36), background: C.surface, border: `1px solid ${C.border}`, gap: u(18) }}>
           <span className="font-bold uppercase" style={{ fontSize: u(18), letterSpacing: '0.16em', color: C.dim }}>Autoria</span>
           {author.kind === 'vereador' ? (
             <>
-              <Photo src={mediaUrl(author.avatarUrl)} name={author.name} initials={author.name.split(' ').filter(w => w.length > 2).slice(0, 2).map(w => w[0]).join('').toUpperCase()} size={280} ring="rgba(255,255,255,0.14)" />
+              <Photo src={mediaUrl(author.avatarUrl)} name={author.name} initials={author.name.split(' ').filter(w => w.length > 2).slice(0, 2).map(w => w[0]).join('').toUpperCase()} size={470} ring="rgba(255,255,255,0.14)" />
               <div className="font-bold" style={{ fontSize: u(42), lineHeight: 1.15, letterSpacing: '-0.02em', marginTop: u(6) }}>{author.name}</div>
               <div style={{ fontSize: u(26), color: C.muted }}>{[author.party, author.cargo].filter(Boolean).join(' · ')}</div>
             </>
           ) : author.kind === 'executivo' ? (
             <>
-              <span className="rounded-full flex items-center justify-center" style={{ width: u(230), height: u(230), background: 'rgba(79,123,255,0.12)', border: `${u(3)} solid rgba(79,123,255,0.35)` }}>
-                <Landmark style={{ width: u(110), height: u(110), color: '#9DB5FF' }} />
+              <span className="rounded-full flex items-center justify-center" style={{ width: u(340), height: u(340), background: 'rgba(79,123,255,0.12)', border: `${u(3)} solid rgba(79,123,255,0.35)` }}>
+                <Landmark style={{ width: u(160), height: u(160), color: '#9DB5FF' }} />
               </span>
               <div className="font-bold" style={{ fontSize: u(42), lineHeight: 1.15, letterSpacing: '-0.02em', marginTop: u(6) }}>{author.name}</div>
               <div style={{ fontSize: u(26), color: C.muted }}>Poder Executivo{author.state ? ` · ${author.city}/${author.state}` : ''}</div>
