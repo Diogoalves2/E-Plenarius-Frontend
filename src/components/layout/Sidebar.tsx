@@ -120,10 +120,17 @@ export function Sidebar({ open, onClose }: { open?: boolean; onClose?: () => voi
         ) : (
           <Building2 size={26} color="#63A0FF" style={{ flexShrink: 0 }} />
         )}
-        <span className="font-tight font-semibold text-white text-sm leading-tight truncate flex-1"
-              style={{ letterSpacing: '-0.01em' }}>
-          {chamberName ?? '…'}
-        </span>
+        <div className="flex-1 min-w-0">
+          <span className="block font-tight font-semibold text-white text-sm leading-tight truncate"
+                style={{ letterSpacing: '-0.01em' }}>
+            {chamberName ?? '…'}
+          </span>
+          {chamber?.subtitle && (
+            <span className="block text-[11px] leading-tight truncate mt-0.5" style={{ color: SIDEBAR_TEXT }} title={chamber.subtitle}>
+              {chamber.subtitle}
+            </span>
+          )}
+        </div>
         <button onClick={onClose} className="lg:hidden flex-shrink-0" style={{ color: SIDEBAR_TEXT }} aria-label="Fechar menu">
           <X size={16} />
         </button>

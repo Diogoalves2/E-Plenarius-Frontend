@@ -39,7 +39,7 @@ interface SessionInfo {
   phase?: string | null; startedAt?: string | null;
 }
 interface ChamberInfo {
-  id: string; name: string; city: string; state: string; logoUrl?: string | null;
+  id: string; name: string; subtitle?: string | null; city: string; state: string; logoUrl?: string | null;
   bienioInicio?: number | null; bienioFim?: number | null; anoBienio?: number | null;
   sessionPhases?: SessionPhase[] | null; totalSeats?: number | null; defaultQuorum?: number | null;
 }
@@ -426,7 +426,7 @@ function Header({ chamber, session, phaseLabel, now, presentCount, seats, quorum
       <Brasao chamber={chamber} size={84} />
       <div className="min-w-0 flex-1">
         <div className="truncate font-semibold uppercase" style={{ fontSize: u(18), letterSpacing: '0.14em', color: C.muted }}>
-          {chamber ? `${chamber.name} · ${chamber.city}/${chamber.state}` : ' '}
+          {chamber ? [chamber.name, chamber.subtitle, `${chamber.city}/${chamber.state}`].filter(Boolean).join(' · ') : ' '}
         </div>
         <div className="truncate font-bold" style={{ fontSize: u(36), letterSpacing: '-0.02em', lineHeight: 1.15, marginTop: u(2) }}>
           {session ? fullSessionTitle(session.number, session.type, chamber) : ' '}
@@ -813,6 +813,9 @@ function Standby({ chamber, now, next, ended }: { chamber: ChamberInfo | null; n
          style={{ background: `radial-gradient(${u(1400)} ${u(900)} at 50% 30%, rgba(79,123,255,0.16), transparent 70%), ${C.bg}` }}>
       <Brasao chamber={chamber} size={220} />
       <h1 className="font-bold" style={{ fontSize: u(64), letterSpacing: '-0.02em', marginTop: u(28) }}>{chamber?.name ?? ' '}</h1>
+      {chamber?.subtitle && (
+        <div className="font-semibold" style={{ fontSize: u(34), color: '#C9D4E5', marginTop: u(4), letterSpacing: '-0.01em' }}>{chamber.subtitle}</div>
+      )}
       <div style={{ fontSize: u(26), color: C.muted, marginTop: u(8) }}>
         {chamber ? `Poder Legislativo Municipal · ${chamber.city}/${chamber.state}` : ' '}
       </div>

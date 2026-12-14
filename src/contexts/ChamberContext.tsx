@@ -9,6 +9,8 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api\/?$/, '') ?? 'h
 export interface ChamberInfo {
   id: string;
   name: string;
+  /** Segunda linha abaixo do nome (ex.: "Casa Manoel Dias Neto"). */
+  subtitle: string | null;
   city: string;
   state: string;
   slug: string;
@@ -33,7 +35,7 @@ export function ChamberProvider({ children }: { children: ReactNode }) {
     if (!user?.chamberId) { setChamber(null); return; }
     api.get(`/chambers/${user.chamberId}`)
       .then(({ data }) => setChamber({
-        id: data.id, name: data.name, city: data.city, state: data.state, slug: data.slug,
+        id: data.id, name: data.name, subtitle: data.subtitle ?? null, city: data.city, state: data.state, slug: data.slug,
         logo: data.logoUrl ? `${API_BASE}${data.logoUrl}` : null,
       }))
       .catch(() => {});

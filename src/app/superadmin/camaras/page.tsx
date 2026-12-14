@@ -11,6 +11,7 @@ import { Select } from '@/components/ui/Select';
 interface Chamber {
   id: string;
   name: string;
+  subtitle?: string | null;
   city: string;
   state: string;
   slug: string;
@@ -546,7 +547,7 @@ function NewChamberModal({ onClose, onCreated }: { onClose: () => void; onCreate
 /* ── Edit Chamber Modal ────────────────────────────────────── */
 
 function EditChamberModal({ chamber, onClose, onSaved }: { chamber: Chamber; onClose: () => void; onSaved: () => void }) {
-  const [form, setForm] = useState({ name: chamber.name, city: chamber.city, state: chamber.state });
+  const [form, setForm] = useState({ name: chamber.name, subtitle: chamber.subtitle ?? '', city: chamber.city, state: chamber.state });
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(chamber.logoUrl ? `${API_BASE}${chamber.logoUrl}` : null);
   const [presId, setPresId] = useState<string | null>(null);
@@ -648,6 +649,9 @@ function EditChamberModal({ chamber, onClose, onSaved }: { chamber: Chamber; onC
 
           <Field label="NOME DA CÂMARA" required>
             <Input value={form.name} onChange={e => set('name', e.target.value)} required />
+          </Field>
+          <Field label="SUBTÍTULO" hint="(opcional · aparece abaixo do nome)">
+            <Input value={form.subtitle} onChange={e => set('subtitle', e.target.value)} maxLength={120} placeholder="Ex.: Casa Manoel Dias Neto" />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="CIDADE" required><Input value={form.city} onChange={e => set('city', e.target.value)} required /></Field>
