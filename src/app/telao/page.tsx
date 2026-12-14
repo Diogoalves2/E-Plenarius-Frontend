@@ -8,7 +8,7 @@ import { useVoting } from '@/hooks/useVoting';
 import { useVotingSounds } from '@/hooks/useVotingSounds';
 import { useExpedienteSounds } from '@/hooks/useExpedienteSounds';
 import { useExpediente, ExpedienteAtivo, AparteAtivo } from '@/hooks/useExpediente';
-import { Volume2, Maximize2, Minimize2, WifiOff, CheckCircle2, XCircle } from 'lucide-react';
+import { Volume2, Maximize2, Minimize2, WifiOff, CheckCircle2, XCircle, BookOpen, Landmark, Users } from 'lucide-react';
 import { fullSessionTitle } from '@/lib/sessionTitle';
 import { SecretTally } from '@/components/voting/SecretTally';
 import { DEFAULT_PHASES, MAJORITY_LABEL, type SessionPhase } from '@/lib/legislativo';
@@ -42,6 +42,18 @@ interface ChamberInfo {
   id: string; name: string; city: string; state: string; logoUrl?: string | null;
   bienioInicio?: number | null; bienioFim?: number | null; anoBienio?: number | null;
   sessionPhases?: SessionPhase[] | null; totalSeats?: number | null; defaultQuorum?: number | null;
+}
+
+/** Matéria em leitura: escolhida no tablet do presidente, vice ou 1º secretário. */
+interface Reading {
+  sessionId: string;
+  item: { id: string; number: string; type: string; title: string; description: string | null; votingType: string; majority: string; status: string };
+  author:
+    | { kind: 'vereador'; name: string; party: string | null; avatarUrl: string | null; cargo: string }
+    | { kind: 'executivo'; name: string; city: string | null; state: string | null }
+    | { kind: 'outro'; name: string };
+  presentedBy: string | null;
+  at: string;
 }
 
 const TYPE_LABEL: Record<string, string> = { ordinaria: 'Ordinária', extraordinaria: 'Extraordinária', solene: 'Solene', especial: 'Especial' };
@@ -190,6 +202,26 @@ function TelaoScreen() {
     return () => { clearTimeout(t); socket.off('voting:closed', onClosed); socket.off('voting:opened', onOpened); };
   }, [socket]);
 
+  // Matéria em leitura no telão
+  const [reading, setReading] = useState<Reading | null>(null);
+  const fetchReading = useCallback(async () => {
+    if (!sessionId) { setReading(null); return; }
+    try {
+      const r = await fetch(`${API}/voting/present/session/${sessionId}`);
+      if (r.ok) { const t = await r.text(); setReading(t ? JSON.parse(t) : null); }
+    } catch { /* tenta de novo no próximo ciclo */ }
+  }, [sessionId]);
+  useEffect(() => { fetchReading(); }, [fetchReading]);
+  useEffect(() => {
+    if (!socket) return;
+    const show = (p: Reading) => setReading(p);
+    const hide = () => setReading(null);
+    socket.on('agenda:presented', show);
+    socket.on('agenda:presentation_cleared', hide);
+    socket.on('voting:opened', hide);
+    return () => { socket.off('agenda:presented', show); socket.off('agenda:presentation_cleared', hide); socket.off('voting:opened', hide); };
+  }, [socket]);
+
   const votesMap = useMemo(() => {
     const m: Record<string, string> = {};
     voteLog.forEach(v => { m[v.userId] = v.choice; });
@@ -228,17 +260,17 @@ function TelaoScreen() {
 
   useEffect(() => {
     if (!socket) return;
-    const onConnect = () => { fetchQuorum(); fetchSessionInfo(); reloadVoting(); };
+    const onConnect = () => { fetchQuorum(); fetchSessionInfo(); reloadVoting(); fetchReading(); };
     socket.on('connect', onConnect);
     return () => { socket.off('connect', onConnect); };
-  }, [socket, fetchQuorum, fetchSessionInfo, reloadVoting]);
+  }, [socket, fetchQuorum, fetchSessionInfo, reloadVoting, fetchReading]);
 
   useEffect(() => {
     if (!sessionId) return;
     // Ressincroniza sozinho: o telão nunca precisa ser recarregado (recarregar sai da tela cheia)
-    const id = setInterval(() => { fetchSessionInfo(); fetchQuorum(); reloadVoting(); }, 30_000);
+    const id = setInterval(() => { fetchSessionInfo(); fetchQuorum(); reloadVoting(); fetchReading(); }, 30_000);
     return () => clearInterval(id);
-  }, [sessionId, fetchSessionInfo, fetchQuorum, reloadVoting]);
+  }, [sessionId, fetchSessionInfo, fetchQuorum, reloadVoting, fetchReading]);
 
   useEffect(() => {
     if (!socket) return;
@@ -287,6 +319,8 @@ function TelaoScreen() {
       <VotingScreen header={header} item={activeItem} counts={counts} countsHidden={!!countsHidden} total={totalVotes}
                     now={now} vereadores={vereadores} presentes={presentes} votesMap={votesMap} presentCount={presentCount} />
     );
+  } else if (reading) {
+    screen = <ReadingScreen header={header} reading={reading} chamber={chamberInfo} />;
   } else {
     screen = <QuorumScreen header={header} vereadores={vereadores} presentes={presentes} quorum={quorum} seats={seats} />;
   }
@@ -652,6 +686,65 @@ function VoteStrip({ vereadores, presentes, votesMap }: { vereadores: VereadorPr
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/* ── Leitura da matéria ─────────────────────────────────────────────────── */
+function ReadingScreen({ header, reading, chamber }: { header: React.ReactNode; reading: Reading; chamber: ChamberInfo | null }) {
+  const { item, author } = reading;
+  return (
+    <div className="w-full h-full flex flex-col">
+      {header}
+      <main className="flex-1 min-h-0 flex" style={{ gap: u(36), padding: `${u(40)} ${u(44)}` }}>
+        <section className="flex flex-col min-w-0" style={{ flex: 1.7 }}>
+          <div className="flex items-center flex-wrap" style={{ gap: u(14) }}>
+            <span className="flex items-center font-bold uppercase rounded-full" style={{ gap: u(10), fontSize: u(18), letterSpacing: '0.12em', padding: `${u(8)} ${u(18)}`, background: 'rgba(231,178,74,0.16)', color: '#F2CB7A' }}>
+              <BookOpen style={{ width: u(20), height: u(20) }} /> Leitura da matéria
+            </span>
+            <span className="font-semibold" style={{ fontSize: u(24), color: C.muted }}>{item.number} · {item.type}</span>
+          </div>
+          <h1 className="font-bold" style={{ fontSize: u(60), lineHeight: 1.1, letterSpacing: '-0.03em', marginTop: u(28), display: '-webkit-box', WebkitLineClamp: 5, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+            {item.title}
+          </h1>
+          {item.description && (
+            <p style={{ fontSize: u(30), lineHeight: 1.5, color: '#C3CBD8', marginTop: u(26), display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+              {item.description}
+            </p>
+          )}
+          <div className="grid mt-auto" style={{ gridTemplateColumns: 'repeat(2, auto)', justifyContent: 'start', gap: `${u(10)} ${u(56)}`, paddingTop: u(28) }}>
+            <Meta label="Votação" value={item.votingType === 'secreta' ? 'Secreta' : 'Aberta (nominal)'} />
+            <Meta label="Quórum de aprovação" value={MAJORITY_LABEL[item.majority as keyof typeof MAJORITY_LABEL] ?? 'Maioria simples'} />
+          </div>
+        </section>
+
+        <section className="flex flex-col items-center justify-center text-center" style={{ flex: 1, borderRadius: u(28), padding: u(40), background: C.surface, border: `1px solid ${C.border}`, gap: u(18) }}>
+          <span className="font-bold uppercase" style={{ fontSize: u(18), letterSpacing: '0.16em', color: C.dim }}>Autoria</span>
+          {author.kind === 'vereador' ? (
+            <>
+              <Photo src={mediaUrl(author.avatarUrl)} name={author.name} initials={author.name.split(' ').filter(w => w.length > 2).slice(0, 2).map(w => w[0]).join('').toUpperCase()} size={280} ring="rgba(255,255,255,0.14)" />
+              <div className="font-bold" style={{ fontSize: u(42), lineHeight: 1.15, letterSpacing: '-0.02em', marginTop: u(6) }}>{author.name}</div>
+              <div style={{ fontSize: u(26), color: C.muted }}>{[author.party, author.cargo].filter(Boolean).join(' · ')}</div>
+            </>
+          ) : author.kind === 'executivo' ? (
+            <>
+              <span className="rounded-full flex items-center justify-center" style={{ width: u(230), height: u(230), background: 'rgba(79,123,255,0.12)', border: `${u(3)} solid rgba(79,123,255,0.35)` }}>
+                <Landmark style={{ width: u(110), height: u(110), color: '#9DB5FF' }} />
+              </span>
+              <div className="font-bold" style={{ fontSize: u(42), lineHeight: 1.15, letterSpacing: '-0.02em', marginTop: u(6) }}>{author.name}</div>
+              <div style={{ fontSize: u(26), color: C.muted }}>Poder Executivo{author.state ? ` · ${author.city}/${author.state}` : ''}</div>
+            </>
+          ) : (
+            <>
+              <span className="rounded-full flex items-center justify-center" style={{ width: u(200), height: u(200), background: 'rgba(255,255,255,0.06)', border: `${u(3)} solid ${C.border}` }}>
+                <Users style={{ width: u(96), height: u(96), color: C.muted }} />
+              </span>
+              <div className="font-bold" style={{ fontSize: u(40), lineHeight: 1.15, marginTop: u(6) }}>{author.name}</div>
+              <div style={{ fontSize: u(24), color: C.muted }}>{chamber?.name ?? ''}</div>
+            </>
+          )}
+        </section>
+      </main>
     </div>
   );
 }
