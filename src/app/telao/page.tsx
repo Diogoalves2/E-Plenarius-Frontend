@@ -422,8 +422,8 @@ function Header({ chamber, session, phaseLabel, now, presentCount, seats, quorum
   const ok = presentCount >= quorum && quorum > 0;
   return (
     <header className="flex items-center flex-shrink-0"
-            style={{ gap: u(28), padding: `${u(22)} ${u(44)}`, background: C.surface, borderBottom: `1px solid ${C.border}` }}>
-      <Brasao chamber={chamber} size={84} />
+            style={{ gap: u(28), padding: `${u(16)} ${u(44)}`, background: C.surface, borderBottom: `1px solid ${C.border}` }}>
+      <Brasao chamber={chamber} size={124} />
       <div className="min-w-0 flex-1">
         <div className="truncate font-semibold uppercase" style={{ fontSize: u(18), letterSpacing: '0.14em', color: C.muted }}>
           {chamber ? [chamber.name, chamber.subtitle, `${chamber.city}/${chamber.state}`].filter(Boolean).join(' · ') : ' '}
