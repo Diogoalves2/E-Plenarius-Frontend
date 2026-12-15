@@ -50,7 +50,8 @@ export function useExpedienteSounds(socket: Socket | null) {
       warningTriggered.current = false;
     };
 
-    const onTick = ({ tempoRestante }: { tempoRestante: number }) => {
+    const onTick = ({ tempoRestante, livre }: { tempoRestante: number; livre?: boolean }) => {
+      if (livre) return; // fala sem limite: cronômetro crescente, sem aviso de 1 minuto
       if (tempoRestante === WARNING_THRESHOLD && !warningTriggered.current) {
         warningTriggered.current = true;
         tryPlay(warningRef.current);

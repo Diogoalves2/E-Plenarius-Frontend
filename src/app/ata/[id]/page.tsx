@@ -44,7 +44,7 @@ function falaText(f: Ata['falas'][number]): string {
   const d = f.detalhe ?? {};
   switch (f.evento) {
     case 'fala:iniciada':
-      return `Concedida a palavra a ${f.orador ?? '—'}${d.convidado ? ' (convidado)' : ''} — ${TIPO_FALA[f.tipo ?? ''] ?? 'Expediente'}, ${dur(d.duracaoSeg ?? 0)}.`;
+      return `Concedida a palavra a ${f.orador ?? '—'}${d.convidado ? ' (convidado)' : ''} — ${TIPO_FALA[f.tipo ?? ''] ?? 'Expediente'}, ${d.livre ? 'sem limite de tempo' : dur(d.duracaoSeg ?? 0)}.`;
     case 'fala:encerrada':
       return `Encerrada a fala de ${f.orador ?? '—'} após ${dur(d.usadoSeg ?? 0)} (${d.motivo === 'tempo_esgotado' ? 'tempo esgotado' : 'encerrada pelo presidente'}).`;
     case 'fala:cortada':

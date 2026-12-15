@@ -777,10 +777,11 @@ function ReadingScreen({ header, reading, chamber }: { header: React.ReactNode; 
 
 /* ── Tempo de fala (expediente) ─────────────────────────────────────────── */
 function ExpedienteScreen({ header, expediente, aparte }: { header: React.ReactNode; expediente: ExpedienteAtivo; aparte: AparteAtivo | null }) {
-  const { vereador, tipo, tempoRestante, duracao, paused } = expediente;
-  const pct = Math.max(0, tempoRestante / Math.max(duracao, 1));
-  const urgente = pct <= 0.2 && !paused;
-  const timerColor = paused ? C.amber : urgente ? C.red : pct <= 0.5 ? C.amber : C.green;
+  const { vereador, tipo, tempoRestante, duracao, paused, livre } = expediente;
+  // Fala sem limite: tempoRestante é o tempo decorrido (cronômetro crescente), sem barra nem alerta
+  const pct = livre ? 1 : Math.max(0, tempoRestante / Math.max(duracao, 1));
+  const urgente = !livre && pct <= 0.2 && !paused;
+  const timerColor = paused ? C.amber : livre ? C.green : urgente ? C.red : pct <= 0.5 ? C.amber : C.green;
   const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
   return (
@@ -815,7 +816,7 @@ function ExpedienteScreen({ header, expediente, aparte }: { header: React.ReactN
         <section className="flex flex-col items-center justify-center relative" style={{ flex: 1, background: '#06080B', borderLeft: `1px solid ${C.border}` }}>
           <div className="absolute inset-0 pointer-events-none" style={{ background: `radial-gradient(${u(700)} ${u(460)} at 50% 45%, ${timerColor}2E, transparent 70%)`, transition: 'background .5s' }} />
           <div className="relative font-bold uppercase" style={{ fontSize: u(22), letterSpacing: '0.16em', color: paused ? C.amber : C.muted }}>
-            {paused ? 'Pausado · aparte em andamento' : 'Tempo restante'}
+            {paused ? 'Pausado · aparte em andamento' : livre ? 'Tempo de fala' : 'Tempo restante'}
           </div>
           <div className="relative font-black" style={{ fontSize: u(240), lineHeight: 0.95, letterSpacing: '-0.05em', color: timerColor, fontVariantNumeric: 'tabular-nums', textShadow: `0 0 ${u(80)} ${timerColor}55`, transition: 'color .5s', marginTop: u(16) }}>
             {mmss(tempoRestante)}
@@ -823,9 +824,13 @@ function ExpedienteScreen({ header, expediente, aparte }: { header: React.ReactN
           <div className="relative font-bold uppercase" style={{ height: u(34), fontSize: u(22), letterSpacing: '0.16em', color: C.red, marginTop: u(14) }}>
             {urgente ? '● Encerrando' : ''}
           </div>
-          <div className="relative rounded-full" style={{ width: u(620), height: u(14), background: 'rgba(255,255,255,0.08)', marginTop: u(24) }}>
-            <div className="h-full rounded-full" style={{ width: `${pct * 100}%`, background: timerColor, transition: 'width .9s linear, background .5s' }} />
-          </div>
+          {livre ? (
+            <div className="relative font-semibold uppercase" style={{ fontSize: u(20), letterSpacing: '0.16em', color: C.dim, marginTop: u(24) }}>Sem limite de tempo</div>
+          ) : (
+            <div className="relative rounded-full" style={{ width: u(620), height: u(14), background: 'rgba(255,255,255,0.08)', marginTop: u(24) }}>
+              <div className="h-full rounded-full" style={{ width: `${pct * 100}%`, background: timerColor, transition: 'width .9s linear, background .5s' }} />
+            </div>
+          )}
         </section>
       </main>
     </div>

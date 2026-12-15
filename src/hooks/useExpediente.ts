@@ -16,9 +16,12 @@ export interface ExpedienteAtivo {
   inscricaoId: string;
   tipo: 'grande' | 'pequeno';
   duracao: number;
+  /** Com tempo: segundos restantes. Fala livre: segundos decorridos (cronômetro crescente). */
   tempoRestante: number;
   vereador: VereadorExpediente;
   paused?: boolean;
+  /** Fala sem limite de tempo. */
+  livre?: boolean;
 }
 
 export interface AparteAtivo {
@@ -58,10 +61,11 @@ export function useExpediente(sessionId: string | null) {
       setExpedienteAtivo({
         inscricaoId: data.inscricaoId,
         tipo: data.tipo,
-        duracao: data.tipo === 'grande' ? 600 : 300,
+        duracao: data.duracao ?? (data.tipo === 'grande' ? 600 : 300),
         tempoRestante: data.tempoRestante,
         vereador: data.vereador,
         paused: data.paused,
+        livre: !!data.livre,
       });
       setSolicitacoes(data.solicitacoesAparte ?? []);
       if (data.aparteAtivo) {

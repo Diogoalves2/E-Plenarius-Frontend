@@ -67,6 +67,11 @@ export default function ExpedientePage() {
   const [convidadoCargo, setConvidadoCargo] = useState('');
   const [convidadoTempo, setConvidadoTempo] = useState('5');
   const [convidadoTipo, setConvidadoTipo] = useState<'grande' | 'pequeno'>('grande');
+  // Tempo da fala ao liberar: regimental (contagem regressiva) ou sem limite (cronômetro crescente).
+  // Fica lembrado no navegador: Câmaras sem limite de tempo deixam sempre em "Sem limite".
+  const [semLimite, setSemLimite] = useState(false);
+  useEffect(() => { setSemLimite(localStorage.getItem('ep:expediente:semLimite') === '1'); }, []);
+  const toggleSemLimite = (v: boolean) => { setSemLimite(v); localStorage.setItem('ep:expediente:semLimite', v ? '1' : '0'); };
 
   const { expedienteAtivo, aparteAtivo, solicitacoes, inscritosVersion, inscricoesAbertas } = useExpediente(activeSession?.id ?? null);
 
@@ -111,7 +116,7 @@ export default function ExpedientePage() {
     act(() => api.delete(`/expediente/sessions/${activeSession!.id}/cancelar/${tipo}`));
 
   const liberar = (inscricaoId: string) =>
-    act(() => api.post(`/expediente/sessions/${activeSession!.id}/liberar/${inscricaoId}`));
+    act(() => api.post(`/expediente/sessions/${activeSession!.id}/liberar/${inscricaoId}`, semLimite ? { livre: true } : {}));
 
   const ajustar = async (delta: 1 | -1) => {
     try { await api.post(`/expediente/sessions/${activeSession!.id}/ajustar`, { delta }); }
@@ -193,6 +198,10 @@ export default function ExpedientePage() {
                       style={{ background: 'oklch(0.52 0.16 255 / 0.25)', color: 'oklch(0.75 0.14 255)', letterSpacing: '0.08em' }}>
                   {expedienteAtivo.tipo === 'grande' ? 'GRANDE EXPEDIENTE' : 'PEQUENO EXPEDIENTE'}
                 </span>
+                {expedienteAtivo.livre && (
+                  <span className="text-[10px] font-mono-jet font-semibold px-2 py-0.5 rounded-full"
+                        style={{ background: 'rgba(255,255,255,0.12)', color: '#E2E8F0', letterSpacing: '0.08em' }}>SEM LIMITE</span>
+                )}
                 {expedienteAtivo.paused ? (
                   <span className="text-[10px] font-mono-jet font-semibold px-2 py-0.5 rounded-full"
                         style={{ background: 'rgba(245,158,11,0.2)', color: '#f59e0b' }}>PAUSADO</span>
@@ -211,7 +220,7 @@ export default function ExpedientePage() {
                             color: expedienteAtivo.paused ? '#f59e0b' : 'white' }}>
                 {formatTempo(expedienteAtivo.tempoRestante)}
               </div>
-              <div className="text-xs mt-1" style={{ color: 'oklch(0.65 0.08 255)' }}>restante</div>
+              <div className="text-xs mt-1" style={{ color: 'oklch(0.65 0.08 255)' }}>{expedienteAtivo.livre ? 'decorrido' : 'restante'}</div>
             </div>
           </div>
 
@@ -235,6 +244,7 @@ export default function ExpedientePage() {
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
+                  {!expedienteAtivo.livre && (<>
                   <button onClick={() => ajustar(-1)}
                           className="flex items-center gap-1.5 rounded-xl text-sm font-medium"
                           style={{ padding: '10px 16px', background: 'rgba(255,255,255,0.08)', color: 'oklch(0.75 0.14 255)', minHeight: 44 }}>
@@ -245,6 +255,7 @@ export default function ExpedientePage() {
                           style={{ padding: '10px 16px', background: 'rgba(255,255,255,0.08)', color: 'oklch(0.75 0.14 255)', minHeight: 44 }}>
                     <Plus size={15} /> 1 min
                   </button>
+                  </>)}
                   <button onClick={cortarFala}
                           title="Muta o microfone do orador na mesa de som"
                           className="flex items-center gap-1.5 rounded-xl text-sm font-semibold ml-auto"
@@ -494,6 +505,23 @@ export default function ExpedientePage() {
 
       {/* ── Lista de inscritos ── */}
       <div className="rounded-2xl overflow-hidden" style={{ background: '#fff', border: '1px solid rgba(15,23,42,0.08)' }}>
+        {isPresidente && (
+          <div className="flex items-center gap-3 px-5 py-3 flex-wrap" style={{ borderBottom: '1px solid rgba(15,23,42,0.06)', background: '#F8FAFC' }}>
+            <span className="text-xs font-semibold font-mono-jet" style={{ color: '#64748B', letterSpacing: '0.06em' }}>TEMPO DA FALA</span>
+            <div className="flex rounded-lg p-0.5" style={{ background: '#E2E8F0' }} role="radiogroup" aria-label="Tempo da fala">
+              {([[false, 'Regimental'], [true, 'Sem limite']] as const).map(([v, label]) => (
+                <button key={label} type="button" role="radio" aria-checked={semLimite === v} onClick={() => toggleSemLimite(v)}
+                        className="px-3 py-1.5 rounded-md text-xs font-semibold transition-colors"
+                        style={semLimite === v ? { background: '#fff', color: '#0F172A', boxShadow: '0 1px 2px rgba(15,23,42,0.12)' } : { color: '#64748B' }}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <span className="text-xs" style={{ color: '#94A3B8' }}>
+              {semLimite ? 'Cronômetro crescente; a fala só termina quando você encerrar.' : 'Grande 10 min · Pequeno 5 min · convidado: tempo cadastrado.'}
+            </span>
+          </div>
+        )}
         <div className="flex" style={{ borderBottom: '1px solid rgba(15,23,42,0.06)' }}>
           {(['grande', 'pequeno'] as const).map(tipo => {
             const count = inscritos.filter(i => i.tipo === tipo && i.status !== 'cancelado').length;
