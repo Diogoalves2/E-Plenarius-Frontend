@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import api from '@/lib/api';
+import { fullSessionTitle } from '@/lib/sessionTitle';
 import { useChamber } from '@/contexts/ChamberContext';
 
 const SIDEBAR_BG   = 'radial-gradient(120% 90% at 40% 30%, rgb(26,26,26) 0%, rgb(13,13,13) 50%, rgb(0,0,0) 100%)';
@@ -23,12 +24,6 @@ interface ActiveSession {
   type: string;
   startedAt: string | null;
 }
-
-const TYPE_LABEL: Record<string, string> = {
-  ordinaria: 'Ordinária',
-  extraordinaria: 'Extraordinária',
-  solene: 'Solene',
-};
 
 export function Sidebar({ open, onClose }: { open?: boolean; onClose?: () => void }) {
   const pathname = usePathname();
@@ -56,7 +51,8 @@ export function Sidebar({ open, onClose }: { open?: boolean; onClose?: () => voi
         if (presRes.status === 'fulfilled') setPresenceCount(String(presRes.value.data.length));
       })
       .catch(() => setActiveSession(null));
-  }, [user?.chamberId]);
+    // Refaz quando a sessão abre/encerra (o contexto da câmara acompanha o "ao vivo")
+  }, [user?.chamberId, chamber?.live, chamber?.liveSince]);
 
   const isPresidente = user?.role === 'presidente' || user?.role === 'superadmin';
   const canConduct = isPresidente || user?.role === 'vice_presidente';
@@ -196,8 +192,8 @@ export function Sidebar({ open, onClose }: { open?: boolean; onClose?: () => voi
           </p>
           {activeSession ? (
             <>
-              <p className="font-semibold text-white">
-                {activeSession.number}ª Sessão {TYPE_LABEL[activeSession.type] ?? activeSession.type}
+              <p className="font-semibold text-white leading-snug">
+                {fullSessionTitle(activeSession.number, activeSession.type, chamber)}
               </p>
               <p className="mt-0.5" style={{ color: SIDEBAR_TEXT }}>
                 {activeSession.startedAt

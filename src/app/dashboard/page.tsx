@@ -15,6 +15,8 @@ import { MAJORITY_LABEL, requiredVotes, useChamberRules } from '@/lib/legislativ
 import Link from 'next/link';
 import { canConductSession } from '@/lib/auth';
 import { useDialog } from '@/components/ui/Dialog';
+import { useChamber } from '@/contexts/ChamberContext';
+import { fullSessionTitle } from '@/lib/sessionTitle';
 
 const MEDIA = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api').replace(/\/api\/?$/, '');
 
@@ -36,6 +38,7 @@ export default function VotacaoAoVivoPage() {
   const [timer, setTimer] = useState(0);
   const [actionError, setActionError] = useState<{ message: string; tie?: boolean } | null>(null);
   const { rules } = useChamberRules(user?.chamberId);
+  const chamberInfo = useChamber();
   const heroRef = useRef<HTMLDivElement>(null);
   const dialog = useDialog();
 
@@ -149,7 +152,7 @@ export default function VotacaoAoVivoPage() {
     <div className="p-6 flex flex-col gap-5 min-h-full" style={{ background: '#F6F7F9' }}>
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs font-mono-jet" style={{ color: '#8A94A2', letterSpacing: '0.06em' }}>
-        <span>{sessionInfo ? `${sessionInfo.number}ª Sessão ${sessionInfo.type.charAt(0).toUpperCase() + sessionInfo.type.slice(1)}` : 'Sessão'}</span>
+        <span>{sessionInfo ? fullSessionTitle(sessionInfo.number, sessionInfo.type, chamberInfo) : 'Sessão'}</span>
         <ChevronRight size={12} />
         <span>Ordem do dia</span>
         <ChevronRight size={12} />

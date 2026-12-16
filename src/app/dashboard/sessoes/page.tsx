@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Clock, Plus, Play, Square, X, Loader2, CalendarDays, FileText, AudioLines } from 'lucide-react';
 import api from '@/lib/api';
-import { fullSessionTitle, ChamberBienio } from '@/lib/sessionTitle';
+import { fullSessionTitle, ChamberBienio, notifySessionChanged } from '@/lib/sessionTitle';
 import { canConductSession } from '@/lib/auth';
 import { useDialog } from '@/components/ui/Dialog';
 
@@ -63,14 +63,14 @@ export default function SessoesPage() {
 
   async function startSession(id: string) {
     setActionLoading(id + ':start');
-    try { await api.patch(`/sessions/${id}/start`); await fetch(); }
+    try { await api.patch(`/sessions/${id}/start`); notifySessionChanged(); await fetch(); }
     finally { setActionLoading(null); }
   }
 
   async function endSession(id: string) {
     if (!(await dialog.confirm({ title: 'Encerrar esta sessão?', message: 'A ata é gerada com o que foi registrado até agora. Esta ação não pode ser desfeita.', tone: 'danger', confirmLabel: 'Encerrar sessão' }))) return;
     setActionLoading(id + ':end');
-    try { await api.patch(`/sessions/${id}/end`); await fetch(); }
+    try { await api.patch(`/sessions/${id}/end`); notifySessionChanged(); await fetch(); }
     finally { setActionLoading(null); }
   }
 
