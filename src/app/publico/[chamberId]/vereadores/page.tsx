@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { Loader2, Users, Search, ChevronRight } from 'lucide-react';
 import { PublicShell, publicGet, PUBLIC_MEDIA, ROLE_PUB, T } from '@/components/public/PublicShell';
-import { Legend, Ring, StackedBar, useTip } from '@/components/public/charts';
+import { Legend, Portrait, Ring, StackedBar, useTip } from '@/components/public/charts';
 
 interface Membro {
   id: string; name: string; party: string | null; role: string; title: string | null; avatarUrl: string | null; initials: string | null;
@@ -25,21 +25,6 @@ function mesaRank(m: { role: string; title: string | null }): number {
 }
 
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-/** Retrato em destaque no topo do card (foto inteira, enquadrada pelo rosto). */
-function Retrato({ src, initials }: { src: string | null; initials: string | null }) {
-  const [broken, setBroken] = useState(false);
-  useEffect(() => setBroken(false), [src]);
-  return (
-    <div className="aspect-[4/3] w-full overflow-hidden" style={{ background: '#E8ECF2' }}>
-      {src && !broken
-        /* eslint-disable-next-line @next/next/no-img-element */
-        ? <img src={src} alt="" loading="lazy" onError={() => setBroken(true)}
-               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" style={{ objectPosition: 'center 22%' }} />
-        : <div className="w-full h-full flex items-center justify-center font-extrabold" style={{ color: '#94A3B8', fontSize: 44 }}>{initials}</div>}
-    </div>
-  );
-}
-
 const presColor = (v: number | null) => v == null ? '#CBD5E1' : v >= 85 ? T.sim : v >= 65 ? '#D97706' : T.nao;
 
 export default function VereadoresPublicoPage() {
@@ -74,7 +59,7 @@ export default function VereadoresPublicoPage() {
             className="group bg-white rounded-2xl overflow-hidden flex flex-col transition-shadow duration-200 hover:shadow-[0_4px_14px_rgba(15,23,42,0.05)]"
             style={{ border: `1px solid ${T.hair}` }}>
         <div className="relative">
-          <Retrato src={m.avatarUrl ? `${PUBLIC_MEDIA}${m.avatarUrl}` : null} initials={m.initials} />
+          <Portrait src={m.avatarUrl ? `${PUBLIC_MEDIA}${m.avatarUrl}` : null} initials={m.initials} className="aspect-[4/3] w-full" />
           <span className="absolute left-3 top-3 text-[11px] font-bold px-2.5 py-1 rounded-full"
                 style={destaque ? { background: T.ink, color: '#fff' } : { background: '#fff', color: T.ink2 }}>{role}</span>
         </div>

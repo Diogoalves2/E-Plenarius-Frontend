@@ -276,3 +276,21 @@ export function Ring({ value, size = 72, stroke = 8, color = T.accent, track = '
     </div>
   );
 }
+
+/** Retrato retangular (foto inteira, enquadrada pelo rosto). O tamanho vem de className. */
+export function Portrait({ src, initials, className = '', zoom = true }: {
+  src: string | null; initials: string | null; className?: string; zoom?: boolean;
+}) {
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [src]);
+  return (
+    <div className={`overflow-hidden ${className}`} style={{ background: '#E8ECF2' }}>
+      {src && !broken
+        /* eslint-disable-next-line @next/next/no-img-element */
+        ? <img src={src} alt="" loading="lazy" onError={() => setBroken(true)}
+               className={`w-full h-full object-cover ${zoom ? 'transition-transform duration-500 group-hover:scale-[1.03]' : ''}`}
+               style={{ objectPosition: 'center 22%' }} />
+        : <div className="w-full h-full flex items-center justify-center font-extrabold" style={{ color: '#94A3B8', fontSize: 44 }}>{initials}</div>}
+    </div>
+  );
+}
