@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { Loader2, Users, Search, ChevronRight, FileText, Target } from 'lucide-react';
+import { Loader2, Users, Search, ChevronRight } from 'lucide-react';
 import { PublicShell, publicGet, PUBLIC_MEDIA, ROLE_PUB, T } from '@/components/public/PublicShell';
-import { Avatar, Legend, Ring, StackedBar, useTip } from '@/components/public/charts';
+import { Legend, Ring, StackedBar, useTip } from '@/components/public/charts';
 
 interface Membro {
   id: string; name: string; party: string | null; role: string; title: string | null; avatarUrl: string | null; initials: string | null;
@@ -25,6 +25,21 @@ function mesaRank(m: { role: string; title: string | null }): number {
 }
 
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+/** Retrato em destaque no topo do card (foto inteira, enquadrada pelo rosto). */
+function Retrato({ src, initials }: { src: string | null; initials: string | null }) {
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [src]);
+  return (
+    <div className="aspect-[4/3] w-full rounded-xl overflow-hidden" style={{ background: '#E8ECF2' }}>
+      {src && !broken
+        /* eslint-disable-next-line @next/next/no-img-element */
+        ? <img src={src} alt="" loading="lazy" onError={() => setBroken(true)}
+               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" style={{ objectPosition: 'center 22%' }} />
+        : <div className="w-full h-full flex items-center justify-center font-extrabold" style={{ color: '#94A3B8', fontSize: 44 }}>{initials}</div>}
+    </div>
+  );
+}
+
 const presColor = (v: number | null) => v == null ? '#CBD5E1' : v >= 85 ? T.sim : v >= 65 ? '#D97706' : T.nao;
 
 export default function VereadoresPublicoPage() {
@@ -56,75 +71,63 @@ export default function VereadoresPublicoPage() {
     const role = ROLE_PUB(m);
     return (
       <Link key={m.id} href={`/publico/${chamberId}/vereadores/${m.id}`}
-            className="group relative bg-white rounded-3xl overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_14px_34px_rgba(15,23,42,0.10)]"
-            style={{ border: `1px solid ${T.hair}`, boxShadow: '0 1px 2px rgba(15,23,42,0.04)' }}>
-        <div className="h-[72px]" aria-hidden
-             style={{ background: destaque ? 'linear-gradient(120deg, #0B1E4A 0%, #1D4ED8 100%)' : 'linear-gradient(120deg, #E2E8F0 0%, #EEF2FF 100%)' }} />
-        <div className="px-5 pb-5 -mt-11 flex flex-col gap-4 flex-1">
-          <div className="flex items-end gap-3">
-            <div className="rounded-full p-1 bg-white flex-shrink-0" style={{ boxShadow: '0 4px 14px rgba(15,23,42,0.12)' }}>
-              <Avatar src={m.avatarUrl ? `${PUBLIC_MEDIA}${m.avatarUrl}` : null} initials={m.initials} size={84} />
-            </div>
-            <div className="ml-auto mb-1">
-              <Ring value={m.taxaPresenca} size={60} stroke={6} color={presColor(m.taxaPresenca)}>
-                <span className="text-[15px] font-extrabold leading-none" style={{ color: T.ink }}>{m.taxaPresenca == null ? '—' : `${m.taxaPresenca}%`}</span>
-              </Ring>
+            className="group bg-white rounded-2xl p-3 flex flex-col transition-shadow duration-200 hover:shadow-[0_4px_14px_rgba(15,23,42,0.05)]"
+            style={{ border: `1px solid ${T.hair}` }}>
+        <div className="relative">
+          <Retrato src={m.avatarUrl ? `${PUBLIC_MEDIA}${m.avatarUrl}` : null} initials={m.initials} />
+          <span className="absolute left-2.5 top-2.5 text-[11px] font-bold px-2.5 py-1 rounded-full"
+                style={destaque ? { background: T.ink, color: '#fff' } : { background: '#fff', color: T.ink2 }}>{role}</span>
+        </div>
+
+        <div className="px-1.5 pt-3.5 flex flex-col gap-3.5 flex-1">
+          <div>
+            <p className="text-[16px] font-bold leading-snug" style={{ color: T.ink, letterSpacing: '-0.01em' }}>{m.name}</p>
+            {m.party && <p className="text-xs font-semibold mt-0.5" style={{ color: T.muted }}>{m.party}</p>}
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Ring value={m.taxaPresenca} size={48} stroke={5} color={presColor(m.taxaPresenca)}>
+              <span className="text-[12px] font-extrabold leading-none" style={{ color: T.ink }}>{m.taxaPresenca == null ? '—' : `${m.taxaPresenca}%`}</span>
+            </Ring>
+            <div className="min-w-0">
+              <p className="text-[13px] font-semibold" style={{ color: T.ink }}>Presença</p>
+              <p className="text-xs" style={{ color: T.muted }}>{m.presencas} de {m.sessoes} sessões</p>
             </div>
           </div>
 
-          <div className="-mt-1">
-            <p className="text-[17px] font-bold leading-tight" style={{ color: T.ink, letterSpacing: '-0.01em' }}>{m.name}</p>
-            <div className="flex flex-wrap items-center gap-1.5 mt-2">
-              {m.party && (
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md" style={{ background: '#F1F5F9', color: T.ink2 }}>{m.party}</span>
-              )}
-              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md"
-                    style={destaque ? { background: '#EEF2FF', color: '#3730A3' } : { color: T.muted }}>{role}</span>
-              <span className="ml-auto text-[11px]" style={{ color: T.muted }}>presença · {m.presencas}/{m.sessoes} sessões</span>
-            </div>
-          </div>
-
-          <div className="rounded-2xl p-3.5" style={{ background: '#F8FAFC', border: `1px solid ${T.grid}` }}>
-            <div className="flex items-baseline justify-between text-xs mb-2">
+          <div>
+            <div className="flex items-baseline justify-between text-xs mb-1.5">
               <span className="font-semibold" style={{ color: T.ink2 }}>Votações nominais</span>
-              <span style={{ color: T.muted }}>votou em <b style={{ color: T.ink }}>{votou}</b> de {m.votos.elegiveis}</span>
+              <span style={{ color: T.muted }}><b style={{ color: T.ink }}>{votou}</b>/{m.votos.elegiveis}</span>
             </div>
-            <StackedBar title={m.name} tip={tip} height={8} focusable={false} segs={[
+            <StackedBar title={m.name} tip={tip} height={6} focusable={false} segs={[
               { key: 's', label: 'sim', value: m.votos.sim, color: T.sim },
               { key: 'a', label: 'abstenção', value: m.votos.abstencao, color: T.abst },
               { key: 'n', label: 'não', value: m.votos.nao, color: T.nao },
               { key: 'x', label: 'não votou', value: m.votos.naoVotou, color: T.ausente },
             ]} />
-            <div className="grid grid-cols-3 gap-1.5 mt-2.5" style={{ fontVariantNumeric: 'tabular-nums' }}>
+            <div className="flex items-center gap-3 mt-2 text-xs" style={{ color: T.muted, fontVariantNumeric: 'tabular-nums' }}>
               {([['Sim', m.votos.sim, T.sim], ['Não', m.votos.nao, T.nao], ['Abst.', m.votos.abstencao, T.abst]] as const).map(([l, n, c]) => (
-                <div key={l} className="flex items-center gap-1.5 rounded-lg bg-white px-2 py-1" style={{ border: `1px solid ${T.hair}` }}>
-                  <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: c }} />
-                  <b className="text-sm" style={{ color: T.ink }}>{n}</b>
-                  <span className="text-[11px]" style={{ color: T.muted }}>{l}</span>
-                </div>
+                <span key={l} className="flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full" style={{ background: c }} /><b style={{ color: T.ink }}>{n}</b> {l}
+                </span>
               ))}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 mt-auto">
-            <div className="flex items-center gap-2.5">
-              <span className="flex items-center justify-center w-9 h-9 rounded-xl flex-shrink-0" style={{ background: '#EEF2FF', color: T.accent }}><Target size={16} /></span>
-              <div className="min-w-0">
-                <p className="text-[15px] font-bold leading-none" style={{ color: T.ink }}>{m.alinhamento == null ? '—' : `${m.alinhamento}%`}</p>
-                <p className="text-[11px] mt-1 leading-tight" style={{ color: T.muted }}>acompanhou o resultado</p>
-              </div>
+          <div className="grid grid-cols-2 gap-2 mt-auto">
+            <div className="rounded-xl px-3 py-2.5" style={{ background: '#F4F6F9' }}>
+              <p className="text-[15px] font-bold leading-none" style={{ color: T.ink }}>{m.alinhamento == null ? '—' : `${m.alinhamento}%`}</p>
+              <p className="text-[11px] mt-1 leading-tight" style={{ color: T.muted }}>acompanhou o resultado</p>
             </div>
-            <div className="flex items-center gap-2.5">
-              <span className="flex items-center justify-center w-9 h-9 rounded-xl flex-shrink-0" style={{ background: '#ECFDF5', color: T.sim }}><FileText size={16} /></span>
-              <div className="min-w-0">
-                <p className="text-[15px] font-bold leading-none" style={{ color: T.ink }}>{m.autorias.total}</p>
-                <p className="text-[11px] mt-1 leading-tight" style={{ color: T.muted }}>autoria · {m.autorias.aprovadas} aprovada(s)</p>
-              </div>
+            <div className="rounded-xl px-3 py-2.5" style={{ background: '#F4F6F9' }}>
+              <p className="text-[15px] font-bold leading-none" style={{ color: T.ink }}>{m.autorias.total}</p>
+              <p className="text-[11px] mt-1 leading-tight" style={{ color: T.muted }}>autoria · {m.autorias.aprovadas} aprov.</p>
             </div>
           </div>
 
-          <span className="flex items-center justify-center gap-1 text-[13px] font-semibold pt-3 -mb-1" style={{ color: T.accent, borderTop: `1px solid ${T.grid}` }}>
-            Ver perfil completo <ChevronRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
+          <span className="flex items-center justify-center gap-1 text-[13px] font-semibold py-1" style={{ color: T.accent }}>
+            Ver perfil <ChevronRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
           </span>
         </div>
       </Link>
@@ -140,7 +143,7 @@ export default function VereadoresPublicoPage() {
         </div>
         <span className="ml-auto text-xs font-semibold px-2.5 py-1 rounded-full" style={{ background: '#F1F5F9', color: T.ink2 }}>{list.length}</span>
       </div>
-      <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">{list.map(m => card(m, destaque))}</div>
+      <div className={`grid sm:grid-cols-2 lg:grid-cols-3 ${destaque ? 'xl:grid-cols-4' : ''} gap-4`}>{list.map(m => card(m, destaque))}</div>
     </section>
   );
 
@@ -157,7 +160,7 @@ export default function VereadoresPublicoPage() {
         <div ref={tip.box} className="relative flex flex-col gap-8">
           {tip.node}
 
-          <div className="flex flex-col lg:flex-row lg:items-center gap-4 bg-white rounded-3xl p-4 sm:p-5" style={{ border: `1px solid ${T.hair}` }}>
+          <div className="flex flex-col lg:flex-row lg:items-center gap-4 bg-white rounded-2xl p-4 sm:p-5" style={{ border: `1px solid ${T.hair}` }}>
             <div className="flex items-center gap-6 sm:gap-8">
               {[
                 { v: membros.length, l: 'vereadores' },

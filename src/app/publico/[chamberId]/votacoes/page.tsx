@@ -90,13 +90,11 @@ export default function VotacoesPublicoPage() {
           ) : tot && est && (
             <>
               <section className="relative overflow-hidden rounded-3xl p-5 sm:p-7 text-white"
-                       style={{ background: 'linear-gradient(135deg, #0B1E4A 0%, #13307A 55%, #1D4ED8 100%)', boxShadow: '0 10px 30px rgba(11,30,74,0.18)' }}>
-                <div className="absolute -right-24 -top-24 w-72 h-72 rounded-full" style={{ background: 'rgba(255,255,255,0.06)' }} aria-hidden />
-                <div className="absolute right-20 -bottom-28 w-56 h-56 rounded-full" style={{ background: 'rgba(255,255,255,0.04)' }} aria-hidden />
+                       style={{ background: 'linear-gradient(135deg, #0B1E4A 0%, #13307A 55%, #1D4ED8 100%)' }}>
                 <div className="relative flex flex-col md:flex-row md:items-center gap-6">
                   <div className="flex items-center gap-5">
                     <Ring value={tot.votacoes ? (tot.aprovadas / tot.votacoes) * 100 : 0} size={116} stroke={11}
-                          color="#34D399" track="rgba(255,255,255,0.14)">
+                          color="#34D399" track="#2B4690">
                       <span className="font-extrabold" style={{ fontSize: 28, letterSpacing: '-0.03em' }}>{pct(tot.aprovadas, tot.votacoes)}</span>
                       <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.7)' }}>aprovação</span>
                     </Ring>
@@ -110,15 +108,15 @@ export default function VotacoesPublicoPage() {
                   </div>
                   <div className="grid grid-cols-3 gap-2.5 md:ml-auto md:w-[420px]">
                     {[
-                      { label: 'Aprovadas', value: tot.aprovadas, icon: <CheckCircle2 size={16} />, color: '#34D399' },
-                      { label: 'Rejeitadas', value: tot.rejeitadas, icon: <XCircle size={16} />, color: '#F87171' },
-                      { label: 'Nominais', value: tot.nominais, icon: <ListChecks size={16} />, color: '#A5B4FC',
+                      { label: 'Aprovadas', value: tot.aprovadas, icon: <CheckCircle2 size={16} />, color: T.sim },
+                      { label: 'Rejeitadas', value: tot.rejeitadas, icon: <XCircle size={16} />, color: T.nao },
+                      { label: 'Nominais', value: tot.nominais, icon: <ListChecks size={16} />, color: T.accent,
                         hint: tot.secretas ? `${tot.secretas} secreta(s)` : 'voto aberto' },
                     ].map(k => (
-                      <div key={k.label} className="rounded-2xl px-3.5 py-3" style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}>
+                      <div key={k.label} className="rounded-2xl px-3.5 py-3" style={{ background: '#FFFFFF', color: T.ink }}>
                         <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider" style={{ color: k.color }}>{k.icon}{k.label}</span>
                         <p className="font-extrabold mt-1" style={{ fontSize: 28, lineHeight: 1, letterSpacing: '-0.03em' }}>{k.value}</p>
-                        {k.hint && <p className="text-[11px] mt-1" style={{ color: 'rgba(255,255,255,0.6)' }}>{k.hint}</p>}
+                        {k.hint && <p className="text-[11px] mt-1" style={{ color: T.muted }}>{k.hint}</p>}
                       </div>
                     ))}
                   </div>
@@ -193,7 +191,7 @@ export default function VotacoesPublicoPage() {
             </>
           )}
 
-          <section className="bg-white rounded-3xl p-4 sm:p-6" style={{ border: `1px solid ${T.hair}`, boxShadow: '0 1px 2px rgba(15,23,42,0.04)' }}>
+          <section className="bg-white rounded-3xl p-4 sm:p-6" style={{ border: `1px solid ${T.hair}` }}>
             <div className="flex flex-wrap items-end gap-3 mb-5">
               <div className="mr-auto">
                 <h3 className="text-lg font-bold" style={{ letterSpacing: '-0.02em' }}>Todas as votações</h3>
@@ -241,7 +239,7 @@ export default function VotacoesPublicoPage() {
                   const d = v.votingClosedAt ? new Date(v.votingClosedAt) : null;
                   return (
                     <Link key={v.id} href={`/publico/${chamberId}/votacoes/${v.id}`}
-                          className="group relative flex gap-4 rounded-2xl p-4 sm:p-5 bg-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_rgba(15,23,42,0.08)]"
+                          className="group relative flex gap-4 rounded-2xl p-4 sm:p-5 bg-white transition-all duration-200 hover:shadow-[0_4px_14px_rgba(15,23,42,0.05)] hover:border-slate-300"
                           style={{ border: `1px solid ${T.hair}` }}>
                       <span className="absolute left-0 top-4 bottom-4 w-1 rounded-r-full" style={{ background: ok ? T.sim : T.nao }} aria-hidden />
                       <div className="hidden sm:flex flex-col items-center justify-center rounded-xl flex-shrink-0 w-[64px] h-[68px]"
