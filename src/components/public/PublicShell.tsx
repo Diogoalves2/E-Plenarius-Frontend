@@ -33,7 +33,7 @@ const TABS = [
 ];
 
 export interface PublicCamara {
-  id: string; name: string; city: string; state: string; logoUrl: string | null;
+  id: string; name: string; subtitle?: string | null; city: string; state: string; logoUrl: string | null;
   legislaturaInicio?: number | null; legislaturaFim?: number | null;
 }
 
@@ -79,7 +79,7 @@ export function PublicShell({ chamberId, active, title, subtitle, children }: {
               {camara?.name ?? ' '}
             </h1>
             <p className="text-sm mt-0.5" style={{ color: T.muted }}>
-              {camara ? ['Poder Legislativo Municipal', `${camara.city}/${camara.state}`, legislatura].filter(Boolean).join(' · ') : ' '}
+              {camara ? [camara.subtitle, 'Poder Legislativo Municipal', `${camara.city}/${camara.state}`, legislatura].filter(Boolean).join(' · ') : ' '}
             </p>
           </div>
           {liveSession && active !== 'sessoes' && (

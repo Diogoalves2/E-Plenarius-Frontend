@@ -257,3 +257,22 @@ export function Avatar({ src, initials, size = 36 }: { src: string | null; initi
     : <div className="rounded-full flex items-center justify-center font-bold text-white flex-shrink-0"
            style={{ width: size, height: size, background: T.accent, fontSize: size * 0.36 }}>{initials}</div>;
 }
+
+/** Anel de progresso (0–100). Texto central fica a cargo de quem usa. */
+export function Ring({ value, size = 72, stroke = 8, color = T.accent, track = '#E5E9F0', children }: {
+  value: number | null; size?: number; stroke?: number; color?: string; track?: string; children?: React.ReactNode;
+}) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const v = Math.max(0, Math.min(100, value ?? 0));
+  return (
+    <div className="relative flex-shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: 'rotate(-90deg)' }} aria-hidden>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round"
+                strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} style={{ transition: 'stroke-dashoffset .8s ease' }} />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">{children}</div>
+    </div>
+  );
+}
