@@ -30,7 +30,7 @@ function Retrato({ src, initials }: { src: string | null; initials: string | nul
   const [broken, setBroken] = useState(false);
   useEffect(() => setBroken(false), [src]);
   return (
-    <div className="aspect-[4/3] w-full rounded-xl overflow-hidden" style={{ background: '#E8ECF2' }}>
+    <div className="aspect-[4/3] w-full overflow-hidden" style={{ background: '#E8ECF2' }}>
       {src && !broken
         /* eslint-disable-next-line @next/next/no-img-element */
         ? <img src={src} alt="" loading="lazy" onError={() => setBroken(true)}
@@ -71,15 +71,15 @@ export default function VereadoresPublicoPage() {
     const role = ROLE_PUB(m);
     return (
       <Link key={m.id} href={`/publico/${chamberId}/vereadores/${m.id}`}
-            className="group bg-white rounded-2xl p-3 flex flex-col transition-shadow duration-200 hover:shadow-[0_4px_14px_rgba(15,23,42,0.05)]"
+            className="group bg-white rounded-2xl overflow-hidden flex flex-col transition-shadow duration-200 hover:shadow-[0_4px_14px_rgba(15,23,42,0.05)]"
             style={{ border: `1px solid ${T.hair}` }}>
         <div className="relative">
           <Retrato src={m.avatarUrl ? `${PUBLIC_MEDIA}${m.avatarUrl}` : null} initials={m.initials} />
-          <span className="absolute left-2.5 top-2.5 text-[11px] font-bold px-2.5 py-1 rounded-full"
+          <span className="absolute left-3 top-3 text-[11px] font-bold px-2.5 py-1 rounded-full"
                 style={destaque ? { background: T.ink, color: '#fff' } : { background: '#fff', color: T.ink2 }}>{role}</span>
         </div>
 
-        <div className="px-1.5 pt-3.5 flex flex-col gap-3.5 flex-1">
+        <div className="px-4 pt-4 pb-3 flex flex-col gap-3.5 flex-1">
           <div>
             <p className="text-[16px] font-bold leading-snug line-clamp-2 min-h-[44px]" style={{ color: T.ink, letterSpacing: '-0.01em' }}>{m.name}</p>
             {m.party && <p className="text-xs font-semibold mt-0.5" style={{ color: T.muted }}>{m.party}</p>}
