@@ -81,7 +81,7 @@ export default function VereadoresPublicoPage() {
 
         <div className="px-1.5 pt-3.5 flex flex-col gap-3.5 flex-1">
           <div>
-            <p className="text-[16px] font-bold leading-snug" style={{ color: T.ink, letterSpacing: '-0.01em' }}>{m.name}</p>
+            <p className="text-[16px] font-bold leading-snug line-clamp-2 min-h-[44px]" style={{ color: T.ink, letterSpacing: '-0.01em' }}>{m.name}</p>
             {m.party && <p className="text-xs font-semibold mt-0.5" style={{ color: T.muted }}>{m.party}</p>}
           </div>
 
