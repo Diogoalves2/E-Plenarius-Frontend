@@ -218,7 +218,7 @@ export function MonthlyColumns({ data, tip }: {
               const label = monthLabel(d.mes);
               return (
                 <div key={d.mes} className="flex-1 h-full flex flex-col items-center justify-end outline-none focus-visible:bg-slate-50"
-                     tabIndex={tot ? 0 : -1}
+                     role="img" tabIndex={tot ? 0 : -1}
                      onPointerMove={e => tot && tip.show(e, label, rows)} onPointerLeave={tip.hide}
                      onFocus={e => tot && tip.show(e, label, rows)} onBlur={tip.hide}
                      aria-label={`${label}: ${d.aprovadas} aprovadas, ${d.rejeitadas} rejeitadas`}>

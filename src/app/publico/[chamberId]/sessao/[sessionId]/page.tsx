@@ -150,7 +150,7 @@ export default function SessaoPublicaPage() {
                             {isAprovado
                               ? <CheckCircle size={14} style={{ color: '#059669', flexShrink: 0 }} />
                               : <XCircle size={14} style={{ color: '#DC2626', flexShrink: 0 }} />}
-                            <span style={{ fontSize: 12, fontWeight: 700, color: isAprovado ? '#059669' : '#DC2626' }}>
+                            <span style={{ fontSize: 12, fontWeight: 700, color: isAprovado ? '#047857' : '#DC2626' }}>
                               {isAprovado ? 'APROVADO' : 'REJEITADO'}
                             </span>
                             <span style={{ fontSize: 12, color: '#8A94A2', marginLeft: 4 }}>
@@ -226,7 +226,7 @@ function PresenceCard({ session, presences, members, rules }: {
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <Users size={17} color="#1447E6" />
         <h3 className="text-[15px] font-semibold" style={{ color: '#0B1220' }}>Presença</h3>
-        <span className="text-sm" style={{ color: '#64748B' }}>
+        <span className="text-sm" style={{ color: '#566476' }}>
           <b style={{ color: '#0B1220' }}>{presentes.length}</b> de {seats} vereadores
         </span>
         {started && (
@@ -244,7 +244,7 @@ function PresenceCard({ session, presences, members, rules }: {
           <div className="absolute inset-y-0 left-0 rounded-full transition-all" style={{ width: pct(presentes.length), background: ok ? '#059669' : '#1447E6' }} />
           <div className="absolute -top-1.5 -bottom-1.5" style={{ left: pct(quorum), width: 2, background: '#0B1220' }} title={`Quórum: ${quorum}`} />
         </div>
-        <div className="relative h-4 mt-1 text-[11px]" style={{ color: '#64748B' }}>
+        <div className="relative h-4 mt-1 text-[11px]" style={{ color: '#566476' }}>
           <span className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: pct(quorum) }}>quórum: {quorum}</span>
         </div>
       </div>
@@ -288,7 +288,7 @@ function MemberGrid({ label, list, present, dim }: { label: string; list: Member
             </div>
             <div className="min-w-0">
               <p className="text-sm font-semibold truncate" style={{ color: '#0B1220' }}>{m.name}</p>
-              <p className="text-xs truncate" style={{ color: '#64748B' }}>{[m.party, ROLE_PUB(m)].filter(Boolean).join(' · ')}</p>
+              <p className="text-xs truncate" style={{ color: '#566476' }}>{[m.party, ROLE_PUB(m)].filter(Boolean).join(' · ')}</p>
             </div>
           </div>
         ))}
@@ -310,7 +310,7 @@ function StreamCard({ url, live }: { url?: string | null; live: boolean }) {
         <PlayCircle size={26} color="#DC2626" aria-hidden />
         <span className="flex-1">
           <span className="block text-sm font-bold" style={{ color: '#0B1220' }}>{live ? 'Assista à sessão ao vivo' : 'Assista à gravação da sessão'}</span>
-          <span className="block text-xs" style={{ color: '#64748B' }}>Abre o canal da Câmara no YouTube</span>
+          <span className="block text-xs" style={{ color: '#566476' }}>Abre o canal da Câmara no YouTube</span>
         </span>
         <ExternalLink size={16} color="#64748B" aria-hidden />
       </a>

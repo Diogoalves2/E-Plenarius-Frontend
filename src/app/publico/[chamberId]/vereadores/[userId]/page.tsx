@@ -129,7 +129,7 @@ export default function PerfilVereadorPage() {
                         <button key={label} type="button" role="radio" aria-checked={on} onClick={() => setFiltro(val)}
                                 className="px-3 py-1.5 rounded-full text-[13px] font-semibold"
                                 style={on ? { background: '#fff', color: T.ink, boxShadow: '0 1px 2px rgba(15,23,42,0.08)' } : { color: T.muted }}>
-                          {label} <span style={{ color: on ? T.accent : '#94A3B8' }}>{n}</span>
+                          {label} <span style={{ color: on ? T.accent : T.muted }}>{n}</span>
                         </button>
                       );
                     })}

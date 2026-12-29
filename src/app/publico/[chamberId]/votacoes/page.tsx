@@ -108,7 +108,7 @@ export default function VotacoesPublicoPage() {
                   </div>
                   <div className="grid grid-cols-3 gap-2.5 md:ml-auto md:w-[420px]">
                     {[
-                      { label: 'Aprovadas', value: tot.aprovadas, icon: <CheckCircle2 size={16} />, color: T.sim },
+                      { label: 'Aprovadas', value: tot.aprovadas, icon: <CheckCircle2 size={16} />, color: T.simText },
                       { label: 'Rejeitadas', value: tot.rejeitadas, icon: <XCircle size={16} />, color: T.nao },
                       { label: 'Nominais', value: tot.nominais, icon: <ListChecks size={16} />, color: T.accent,
                         hint: tot.secretas ? `${tot.secretas} secreta(s)` : 'voto aberto' },
@@ -212,7 +212,7 @@ export default function VotacoesPublicoPage() {
                     <button key={label} type="button" role="radio" aria-checked={on} onClick={() => setResult(val)}
                             className="px-3.5 py-1.5 rounded-full text-[13px] font-semibold transition-colors"
                             style={on ? { background: '#fff', color: T.ink, boxShadow: '0 1px 3px rgba(15,23,42,0.12)' } : { color: T.muted }}>
-                      {label} <span style={{ color: on ? T.accent : '#94A3B8' }}>{n}</span>
+                      {label} <span style={{ color: on ? T.accent : T.muted }}>{n}</span>
                     </button>
                   );
                 })}
@@ -246,7 +246,7 @@ export default function VotacoesPublicoPage() {
                            style={{ background: '#F1F5F9' }}>
                         <span className="font-extrabold leading-none" style={{ fontSize: 24, color: T.ink }}>{d ? d.toLocaleDateString('pt-BR', { day: '2-digit' }) : '—'}</span>
                         <span className="text-[11px] font-bold uppercase mt-1" style={{ color: T.muted }}>{d ? d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '') : ''}</span>
-                        <span className="text-[10px]" style={{ color: '#94A3B8' }}>{d ? d.getFullYear() : ''}</span>
+                        <span className="text-[10px]" style={{ color: T.muted }}>{d ? d.getFullYear() : ''}</span>
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2 mb-1.5">

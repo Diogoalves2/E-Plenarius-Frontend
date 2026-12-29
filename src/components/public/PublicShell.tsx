@@ -21,7 +21,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Tokens do portal (texto nunca usa a cor do dado). */
 export const T = {
-  ink: '#0B1220', ink2: '#334155', muted: '#64748B', hair: 'rgba(15,23,42,0.08)',
+  ink: '#0B1220', ink2: '#334155', muted: '#566476', simText: '#047857', hair: 'rgba(15,23,42,0.08)',
   grid: '#E5E9F0', page: '#F4F6F9', accent: '#1447E6',
   sim: '#059669', nao: '#dc2626', abst: '#94a3b8', ausente: '#E2E8F0',
 };
