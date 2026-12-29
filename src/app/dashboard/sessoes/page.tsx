@@ -2,13 +2,14 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { Clock, Plus, Play, Square, X, Loader2, CalendarDays, FileText, AudioLines } from 'lucide-react';
+import { Clock, Plus, Play, Square, X, Loader2, CalendarDays, FileText, AudioLines, BadgeCheck, FileSignature, Upload, ExternalLink } from 'lucide-react';
 import api from '@/lib/api';
 import { fullSessionTitle, ChamberBienio, notifySessionChanged } from '@/lib/sessionTitle';
 import { canConductSession } from '@/lib/auth';
 import { useDialog } from '@/components/ui/Dialog';
 
 import { Select } from '@/components/ui/Select';
+import { TabletsStatus } from '@/components/dashboard/TabletsStatus';
 const API_BASE = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api\/?$/, '') ?? 'http://localhost:3001';
 
 
@@ -21,6 +22,9 @@ interface Session {
   status: 'agendada' | 'em_andamento' | 'encerrada';
   startedAt: string | null;
   endedAt: string | null;
+  ataSignedUrl?: string | null;
+  ataSignedAt?: string | null;
+  ataSignatures?: number | null;
 }
 
 const TYPE_LABEL: Record<string, string> = {
@@ -44,6 +48,8 @@ export default function SessoesPage() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [signing, setSigning] = useState<Session | null>(null);
+  const canSignAta = ['presidente', 'vice_presidente', 'secretaria'].includes(user?.role ?? '');
 
   const fetch = useCallback(async () => {
     if (!user?.chamberId) return;
@@ -98,6 +104,8 @@ export default function SessoesPage() {
           </div>
         )}
       </div>
+
+      {canSignAta && <TabletsStatus />}
 
       {loading ? (
         <Spinner />
@@ -161,6 +169,20 @@ export default function SessoesPage() {
                     <FileText size={12} /> Gerar Ata
                   </a>
                 )}
+                {s.status === 'encerrada' && (s.ataSignedAt ? (
+                  <button onClick={() => canSignAta && setSigning(s)}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
+                          style={{ background: 'rgba(5,150,105,0.1)', color: '#047857' }}
+                          title={`Ata assinada em ${new Date(s.ataSignedAt).toLocaleString('pt-BR')}`}>
+                    <BadgeCheck size={13} /> Ata assinada
+                  </button>
+                ) : canSignAta && (
+                  <button onClick={() => setSigning(s)}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-80"
+                          style={{ background: 'rgba(180,83,9,0.1)', color: '#B45309' }}>
+                    <FileSignature size={12} /> Enviar ata assinada
+                  </button>
+                ))}
                 {s.status === 'encerrada' && (
                   <a href={`/dashboard/degravacao/${s.id}`}
                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-opacity hover:opacity-80"
@@ -172,6 +194,10 @@ export default function SessoesPage() {
             );
           })}
         </div>
+      )}
+
+      {signing && (
+        <SignedAtaModal session={signing} onClose={() => setSigning(null)} onDone={() => { setSigning(null); fetch(); }} />
       )}
 
       {showModal && (
@@ -281,4 +307,77 @@ function Spinner() {
 }
 function Empty({ icon, text }: { icon: React.ReactNode; text: string }) {
   return <div className="flex flex-col items-center justify-center py-20 text-center">{icon}<p className="mt-4 text-sm" style={{ color: '#8A94A2' }}>{text}</p></div>;
+}
+
+function SignedAtaModal({ session, onClose, onDone }: { session: Session; onClose: () => void; onDone: () => void }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function send() {
+    if (!file) return;
+    setBusy(true); setError('');
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const { data: up } = await api.post('/upload/pdf', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      await api.patch(`/sessions/${session.id}/ata/assinada`, { url: up.url });
+      onDone();
+    } catch (e: any) {
+      const m = e?.response?.data?.message;
+      setError(Array.isArray(m) ? m.join(' ') : m || 'Não foi possível enviar a ata.');
+    } finally { setBusy(false); }
+  }
+
+  const step = (n: number, body: React.ReactNode) => (
+    <li className="flex gap-3">
+      <span className="w-6 h-6 rounded-full flex-shrink-0 grid place-items-center text-xs font-bold text-white" style={{ background: '#1447E6' }}>{n}</span>
+      <div className="text-sm leading-relaxed" style={{ color: '#334155' }}>{body}</div>
+    </li>
+  );
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(11,18,32,0.55)' }} onClick={onClose}>
+      <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center gap-3 px-6 pt-5 pb-4" style={{ borderBottom: '1px solid rgba(15,23,42,0.08)' }}>
+          <span className="w-10 h-10 rounded-xl grid place-items-center" style={{ background: 'rgba(20,71,230,0.08)', color: '#1447E6' }}><FileSignature size={19} /></span>
+          <div className="flex-1">
+            <h3 className="text-base font-bold" style={{ color: '#0B1220' }}>Ata assinada digitalmente</h3>
+            <p className="text-xs" style={{ color: '#64748B' }}>{session.number}ª Sessão · publicada no portal da transparência</p>
+          </div>
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100" aria-label="Fechar"><X size={16} /></button>
+        </div>
+
+        <div className="px-6 py-5 flex flex-col gap-4">
+          {session.ataSignedAt && (
+            <p className="text-sm rounded-xl px-3 py-2.5 flex items-center gap-2" style={{ background: 'rgba(5,150,105,0.08)', color: '#047857' }}>
+              <BadgeCheck size={16} /> Já publicada em {new Date(session.ataSignedAt).toLocaleString('pt-BR')}
+              {session.ataSignatures ? ` · ${session.ataSignatures} assinatura(s)` : ''}. Enviar outra substitui a atual (fica registrado na auditoria).
+            </p>
+          )}
+          <ol className="flex flex-col gap-3">
+            {step(1, <>Abra a <a href={`/ata/${session.id}`} target="_blank" rel="noreferrer" className="font-semibold underline" style={{ color: '#1447E6' }}>ata da sessão</a> e baixe o PDF.</>)}
+            {step(2, <>Assine o PDF no <a href="https://assinador.iti.br" target="_blank" rel="noreferrer" className="font-semibold underline inline-flex items-center gap-0.5" style={{ color: '#1447E6' }}>assinador gov.br <ExternalLink size={11} /></a> (conta gov.br prata ou ouro) ou com seu certificado digital ICP-Brasil. Mais de uma pessoa pode assinar o mesmo arquivo.</>)}
+            {step(3, <>Envie aqui o arquivo <b>já assinado</b>. O sistema confere a assinatura e registra a impressão digital (SHA-256) do arquivo.</>)}
+          </ol>
+
+          <label className="flex items-center gap-3 rounded-xl px-4 py-3 cursor-pointer hover:bg-slate-50" style={{ border: '1.5px dashed #CBD5E1' }}>
+            <Upload size={18} style={{ color: '#64748B' }} />
+            <span className="flex-1 text-sm truncate" style={{ color: file ? '#0B1220' : '#64748B' }}>{file ? file.name : 'Escolher PDF assinado…'}</span>
+            <input type="file" accept="application/pdf" className="hidden" onChange={e => { setFile(e.target.files?.[0] ?? null); setError(''); }} />
+          </label>
+          {error && <p className="text-sm rounded-xl px-3 py-2.5" style={{ background: '#FEF2F2', color: '#B91C1C' }}>{error}</p>}
+        </div>
+
+        <div className="flex justify-end gap-2 px-6 pb-5">
+          <button onClick={onClose} className="px-4 py-2 rounded-lg text-sm font-semibold" style={{ color: '#4B5563' }}>Cancelar</button>
+          <button onClick={send} disabled={!file || busy}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white disabled:opacity-50"
+                  style={{ background: '#1447E6' }}>
+            {busy && <Loader2 size={14} className="animate-spin" />} Publicar ata assinada
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }

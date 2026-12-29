@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Users, FileText, CheckCircle, XCircle, Loader2, Radio } from 'lucide-react';
+import { ArrowLeft, Users, FileText, CheckCircle, XCircle, Loader2, Radio, PlayCircle, ExternalLink } from 'lucide-react';
+import { youtubeLink, youtubeVideoId } from '@/lib/youtube';
 import Link from 'next/link';
 import { PublicShell, PUBLIC_MEDIA, ROLE_PUB } from '@/components/public/PublicShell';
 import { Avatar } from '@/components/public/charts';
@@ -13,6 +14,7 @@ interface Session {
   id: string; number: number; type: string; date: string;
   status: 'agendada' | 'em_andamento' | 'encerrada';
   startedAt: string | null; endedAt: string | null;
+  youtubeUrl?: string | null;
 }
 interface Presence {
   userId: string;
@@ -106,6 +108,9 @@ export default function SessaoPublicaPage() {
         )}
       </div>
       <div>
+
+        {/* Transmissão */}
+        <StreamCard url={session.youtubeUrl} live={isLive} />
 
         {/* Presença */}
         <PresenceCard session={session} presences={vereadores} members={members} rules={chamberRules} />
@@ -289,5 +294,40 @@ function MemberGrid({ label, list, present, dim }: { label: string; list: Member
         ))}
       </div>
     </div>
+  );
+}
+
+/** Vídeo da transmissão (YouTube em modo de privacidade reforçada) ou link para o canal. */
+function StreamCard({ url, live }: { url?: string | null; live: boolean }) {
+  const id = youtubeVideoId(url);
+  const link = youtubeLink(url);
+  if (!link) return null;
+  if (!id) {
+    return (
+      <a href={link} target="_blank" rel="noopener noreferrer"
+         className="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 mb-4 hover:bg-slate-50"
+         style={{ border: '1px solid rgba(15,23,42,0.08)' }}>
+        <PlayCircle size={26} color="#DC2626" aria-hidden />
+        <span className="flex-1">
+          <span className="block text-sm font-bold" style={{ color: '#0B1220' }}>{live ? 'Assista à sessão ao vivo' : 'Assista à gravação da sessão'}</span>
+          <span className="block text-xs" style={{ color: '#64748B' }}>Abre o canal da Câmara no YouTube</span>
+        </span>
+        <ExternalLink size={16} color="#64748B" aria-hidden />
+      </a>
+    );
+  }
+  return (
+    <section className="rounded-2xl overflow-hidden bg-black mb-4" aria-label={live ? 'Transmissão ao vivo' : 'Gravação da sessão'}>
+      <div style={{ position: 'relative', paddingTop: '56.25%' }}>
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1`}
+          title={live ? 'Transmissão ao vivo da sessão' : 'Gravação da sessão'}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }}
+        />
+      </div>
+    </section>
   );
 }

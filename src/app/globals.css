@@ -101,3 +101,16 @@ aside::-webkit-scrollbar-thumb:hover,
   caret-color: #fff;
   transition: background-color 9999s ease-out 0s;
 }
+
+/* ── Portal público: alto contraste (eMAG) ─────────────────────────────── */
+html.a11y-contrast body, html.a11y-contrast body *:not(svg):not(svg *):not(img):not([vw]):not([vw] *) {
+  background-color: #000 !important;
+  background-image: none !important;
+  color: #fff !important;
+  border-color: #fff !important;
+  box-shadow: none !important;
+}
+html.a11y-contrast a, html.a11y-contrast a * { color: #ff0 !important; text-decoration: underline !important; }
+html.a11y-contrast button:focus-visible, html.a11y-contrast a:focus-visible { outline: 3px solid #ff0 !important; outline-offset: 2px; }
+html.a11y-contrast svg { color: #fff; }
+html.a11y-contrast img { filter: grayscale(0.2) contrast(1.1); }

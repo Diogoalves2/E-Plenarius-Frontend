@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { publicGet } from '@/components/public/PublicShell';
+import { VLibras } from '@/components/public/Accessibility';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -31,5 +32,5 @@ export default function PublicoChamberLayout({ children }: { children: React.Rea
       </div>
     );
   }
-  return <>{children}</>;
+  return <>{children}<VLibras /></>;
 }

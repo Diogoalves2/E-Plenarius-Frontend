@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'next/navigation';
-import { Printer, Loader2, FileDown, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { Printer, Loader2, FileDown, ShieldCheck, ShieldAlert, BadgeCheck, ExternalLink } from 'lucide-react';
 import { fullSessionTitle } from '@/lib/sessionTitle';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
@@ -112,11 +112,18 @@ export default function AtaPage() {
   const [ata, setAta] = useState<Ata | null>(null);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
+  const [signed, setSigned] = useState<{ url: string; hash: string; at: string; count: number | null } | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const r = await fetch(`${API}/sessions/${id}/ata`);
+      const [r, sr] = await Promise.all([fetch(`${API}/sessions/${id}/ata`), fetch(`${API}/sessions/${id}`)]);
       if (r.ok) setAta(await r.json());
+      if (sr.ok) {
+        const sd = await sr.json();
+        if (sd?.ataSignedUrl && /^\/uploads\/doc_[0-9a-f]{32}\.pdf$/.test(sd.ataSignedUrl)) {
+          setSigned({ url: sd.ataSignedUrl, hash: sd.ataSignedHash, at: sd.ataSignedAt, count: sd.ataSignatures ?? null });
+        }
+      }
     } finally { setLoading(false); }
   }, [id]);
 
@@ -148,6 +155,31 @@ export default function AtaPage() {
           <Printer size={15} /> Imprimir / PDF
         </button>
       </div>
+
+      {signed && (
+        <div className="print:hidden" style={{ background: '#ECFDF5', borderBottom: '1px solid #A7F3D0', fontFamily: 'Inter, system-ui, sans-serif' }}>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" style={{ maxWidth: 760, margin: '0 auto' }}>
+            <BadgeCheck size={22} style={{ color: '#047857' }} />
+            <div className="flex-1 min-w-[220px]">
+              <p className="text-sm font-bold" style={{ color: '#065F46' }}>
+                Ata assinada digitalmente{signed.count ? ` · ${signed.count} assinatura(s)` : ''}
+              </p>
+              <p className="text-xs" style={{ color: '#047857' }}>
+                Publicada em {new Date(signed.at).toLocaleString('pt-BR')} · SHA-256 <code style={{ fontSize: 11 }}>{signed.hash?.slice(0, 16)}…</code>
+              </p>
+            </div>
+            <a href={`${MEDIA}${signed.url}`} target="_blank" rel="noreferrer"
+               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white" style={{ background: '#047857' }}>
+              <FileDown size={14} /> Baixar PDF assinado
+            </a>
+            <a href="https://validar.iti.gov.br" target="_blank" rel="noreferrer"
+               className="flex items-center gap-1 text-xs font-semibold underline" style={{ color: '#065F46' }}
+               title="Envie o PDF baixado ao validador oficial do ITI para conferir quem assinou">
+              Validar no ITI <ExternalLink size={12} />
+            </a>
+          </div>
+        </div>
+      )}
 
       <div style={{ maxWidth: 760, margin: '0 auto', padding: '48px 40px' }}>
         <div style={{ textAlign: 'center', marginBottom: 36, borderBottom: '2px solid #1e293b', paddingBottom: 24 }}>

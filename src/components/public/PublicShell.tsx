@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { CalendarDays, Users, Vote, Database, Landmark, Radio, Loader2 } from 'lucide-react';
+import { A11yBar, PortalLinks, useA11y } from './Accessibility';
 
 export const PUBLIC_API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 export const PUBLIC_MEDIA = PUBLIC_API.replace(/\/api\/?$/, '');
@@ -43,6 +44,7 @@ export function PublicShell({ chamberId, active, title, subtitle, children }: {
   const [camara, setCamara] = useState<PublicCamara | null>(null);
   const [liveSession, setLiveSession] = useState<string | null>(null);
   const isUuid = UUID.test(chamberId);
+  const a11y = useA11y();
 
   useEffect(() => {
     if (!isUuid) return;
@@ -58,13 +60,8 @@ export function PublicShell({ chamberId, active, title, subtitle, children }: {
     ? `Legislatura ${camara.legislaturaInicio}–${camara.legislaturaFim}` : null;
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: T.page, fontFamily: 'Inter, system-ui, sans-serif', color: T.ink }}>
-      <div style={{ background: '#0B1220', color: '#CBD5E1' }}>
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-8 flex items-center justify-between text-[11px]">
-          <span className="font-semibold tracking-wide">PORTAL DA TRANSPARÊNCIA</span>
-          <span className="hidden sm:inline" style={{ color: '#94A3B8' }}>Lei de Acesso à Informação · Lei 12.527/2011</span>
-        </div>
-      </div>
+    <div className="min-h-screen flex flex-col" style={{ background: T.page, fontFamily: 'Inter, system-ui, sans-serif', color: T.ink, zoom: a11y.scale }}>
+      <A11yBar a11y={a11y} />
 
       <header className="bg-white" style={{ borderBottom: `1px solid ${T.hair}` }}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 flex items-center gap-4">
@@ -91,7 +88,7 @@ export function PublicShell({ chamberId, active, title, subtitle, children }: {
             </Link>
           )}
         </div>
-        <nav className="max-w-6xl mx-auto px-2 sm:px-4 flex gap-1 overflow-x-auto" aria-label="Seções do portal">
+        <nav id="menu" tabIndex={-1} className="max-w-6xl mx-auto px-2 sm:px-4 flex gap-1 overflow-x-auto" aria-label="Seções do portal">
           {TABS.map(t => {
             const on = active === t.key;
             return (
@@ -105,7 +102,7 @@ export function PublicShell({ chamberId, active, title, subtitle, children }: {
         </nav>
       </header>
 
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <main id="conteudo" tabIndex={-1} className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 outline-none">
         <div className="mb-6">
           <h2 className="font-bold" style={{ fontSize: 22, letterSpacing: '-0.02em' }}>{title}</h2>
           {subtitle && <p className="text-sm mt-1" style={{ color: T.muted }}>{subtitle}</p>}
@@ -113,9 +110,11 @@ export function PublicShell({ chamberId, active, title, subtitle, children }: {
         {isUuid ? children : <div className="flex justify-center py-20"><Loader2 className="animate-spin" color={T.muted} /></div>}
       </main>
 
-      <footer className="bg-white" style={{ borderTop: `1px solid ${T.hair}` }}>
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 text-xs flex flex-wrap gap-x-6 gap-y-1 justify-between" style={{ color: T.muted }}>
+      <footer id="rodape" tabIndex={-1} className="bg-white" style={{ borderTop: `1px solid ${T.hair}` }}>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 text-xs flex flex-wrap gap-x-6 gap-y-2 justify-between" style={{ color: T.muted }}>
           <span>{camara ? `${camara.name} · ${camara.city}/${camara.state}` : ''}</span>
+          <PortalLinks />
+          <span>Lei de Acesso à Informação · Lei 12.527/2011</span>
           <span>Resultados com verificação criptográfica pública · E-Plenarius</span>
         </div>
       </footer>

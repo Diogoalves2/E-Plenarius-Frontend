@@ -1,0 +1,50 @@
+name: Testes de navegador (Playwright)
+
+# Roda contra o site publicado (o CORS da API só libera o domínio de produção).
+# Só leitura: páginas públicas, acessibilidade (axe) e cabeçalhos de segurança.
+on:
+  deployment_status:
+  schedule:
+    - cron: '0 10 * * *' # todo dia, 07:00 de Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-browser
+  cancel-in-progress: true
+
+jobs:
+  playwright:
+    # Só depois de um deploy de PRODUÇÃO bem-sucedido (ou agendado/manual)
+    if: github.event_name != 'deployment_status' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      E2E_BASE_URL: https://e-plenarius-frontend.vercel.app
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.deployment.sha || github.sha }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Aguarda o domínio de produção apontar para este deploy
+        if: github.event_name == 'deployment_status'
+        run: sleep 30
+
+      - run: npx playwright test
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14

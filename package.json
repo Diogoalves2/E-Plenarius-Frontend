@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@types/file-saver": "^2.0.7",
@@ -23,6 +24,8 @@
     "socket.io-client": "^4.7.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^20",
     "@types/qrcode": "1.5.5",
     "@types/react": "^19.3.0",
