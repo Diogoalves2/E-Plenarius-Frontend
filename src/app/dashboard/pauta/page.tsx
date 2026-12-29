@@ -19,6 +19,7 @@ interface AgendaItem {
   title: string;
   description: string | null;
   authorName: string;
+  authorUserId?: string | null;
   votingType: 'aberta' | 'secreta';
   quorumMinimum: number;
   majority?: Majority;
@@ -229,6 +230,8 @@ function NewItemModal({ sessionId, chamberId, orderIndex, onClose, onCreated, it
     authorName: item?.authorName ?? '', votingType: item?.votingType ?? 'aberta',
     quorumMinimum: item ? String(item.quorumMinimum) : '', majority: (item?.majority ?? '') as Majority | '',
   });
+  // Vereador escolhido na lista (vínculo da autoria). Texto digitado: o servidor liga pelo nome.
+  const [authorId, setAuthorId] = useState<string | null>(item?.authorUserId ?? null);
   // PDF já anexado (edição): mantém, troca por um novo ou remove
   const [currentPdf, setCurrentPdf] = useState<string | null>(item?.pdfUrl ?? null);
   const { rules } = useChamberRules(chamberId);
@@ -280,6 +283,7 @@ function NewItemModal({ sessionId, chamberId, orderIndex, onClose, onCreated, it
         number: form.number, type: form.type, title: form.title,
         description: form.description || undefined,
         authorName: form.authorName,
+        ...(authorId ? { authorUserId: authorId } : {}),
         votingType: form.votingType,
         quorumMinimum: Number(form.quorumMinimum) || rules?.defaultQuorum || 1,
         majority: form.majority || autoMajority(form.type),
@@ -328,7 +332,7 @@ function NewItemModal({ sessionId, chamberId, orderIndex, onClose, onCreated, it
           <div className="relative">
             <Input
               value={form.authorName}
-              onChange={e => { set('authorName', e.target.value); setAuthorOpen(true); }}
+              onChange={e => { set('authorName', e.target.value); setAuthorId(null); setAuthorOpen(true); }}
               onFocus={() => setAuthorOpen(true)}
               onBlur={() => setTimeout(() => setAuthorOpen(false), 150)}
               placeholder="Nome do vereador ou Executivo Municipal"
@@ -341,7 +345,7 @@ function NewItemModal({ sessionId, chamberId, orderIndex, onClose, onCreated, it
                   .filter(s => !form.authorName || s.toLowerCase().includes(form.authorName.toLowerCase()))
                   .map(s => (
                     <button key={s} type="button"
-                            onMouseDown={() => { set('authorName', s); setAuthorOpen(false); }}
+                            onMouseDown={() => { set('authorName', s); setAuthorId(null); setAuthorOpen(false); }}
                             className="w-full text-left px-3.5 py-2 text-sm hover:bg-gray-50 border-b"
                             style={{ borderColor: 'rgba(15,23,42,0.06)', color: '#4B5563' }}>
                       <span className="text-xs font-mono-jet font-semibold mr-2" style={{ color: '#8A94A2' }}>INSTITUIÇÃO</span>
@@ -352,7 +356,7 @@ function NewItemModal({ sessionId, chamberId, orderIndex, onClose, onCreated, it
                   .filter(v => !form.authorName || v.name.toLowerCase().includes(form.authorName.toLowerCase()))
                   .map(v => (
                     <button key={v.id} type="button"
-                            onMouseDown={() => { set('authorName', v.name); setAuthorOpen(false); }}
+                            onMouseDown={() => { set('authorName', v.name); setAuthorId(v.id); setAuthorOpen(false); }}
                             className="w-full text-left px-3.5 py-2 text-sm hover:bg-gray-50"
                             style={{ color: '#0B1220' }}>
                       <span className="font-semibold">{v.name}</span>
