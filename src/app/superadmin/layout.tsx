@@ -5,13 +5,14 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { BrandLoader } from '@/components/ui/BrandLoader';
 import { useAuth } from '@/contexts/AuthContext';
-import { Building2, Settings, LogOut, LayoutDashboard } from 'lucide-react';
+import { Building2, Settings, LogOut, LayoutDashboard, Activity } from 'lucide-react';
 
 const SYSTEM_LOGO_KEY = 'system_logo_url';
 
 const NAV = [
   { label: 'Visão Geral',    href: '/superadmin',              icon: LayoutDashboard, exact: true },
   { label: 'Câmaras',        href: '/superadmin/camaras',      icon: Building2,       exact: false },
+  { label: 'Monitoramento',  href: '/superadmin/monitoramento', icon: Activity,     exact: false },
   { label: 'Configurações',  href: '/superadmin/configuracoes', icon: Settings,       exact: false },
 ];
 
