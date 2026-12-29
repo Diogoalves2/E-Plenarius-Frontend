@@ -148,7 +148,7 @@ export default function MonitoramentoPage() {
   const diskPct = sys?.disk ? Math.round((1 - sys.disk.freeBytes / sys.disk.totalBytes) * 100) : null;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="min-h-full px-6 py-8 lg:px-9 flex flex-col gap-5" style={{ background: '#F5F6F8' }}>
       {/* Cabeçalho */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl font-bold text-sm" style={{ background: statusUi.bg, color: statusUi.color }}>
