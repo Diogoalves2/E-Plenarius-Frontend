@@ -11,6 +11,8 @@ import { DEFAULT_PHASES } from '@/lib/legislativo';
 
 // ── Paleta ────────────────────────────────────────────────────────────────
 const NAVY = '#071233';
+const HERO_BG = '#070B16';
+const HERO_CARD = '#111827';
 const BLUE = '#1447E6';
 const INK = '#0B1220';
 const MUTED = '#5B6B82';
@@ -128,11 +130,9 @@ function tabletState(t: TabletRow) {
 }
 
 const CSS = `
-@keyframes monRise { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
-@keyframes monPing { 0% { transform: scale(1); opacity: .55 } 80%,100% { transform: scale(2.6); opacity: 0 } }
-@keyframes monSweep { from { transform: translateX(-100%) } to { transform: translateX(100%) } }
+@keyframes monRise { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
 @keyframes monBreath { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
-.mon-rise { animation: monRise .5s cubic-bezier(.2,.7,.2,1) both }
+.mon-rise { animation: monRise .3s ease-out both }
 .mon-scroll::-webkit-scrollbar { width: 8px } .mon-scroll::-webkit-scrollbar-thumb { background: #E2E8F0; border-radius: 8px }
 `;
 
@@ -187,10 +187,10 @@ export default function MonitoramentoPage() {
 
   const st = data?.status ?? 'ok';
   const statusUi = st === 'critical'
-    ? { color: RED, glow: 'rgba(239,68,68,0.45)', Icon: AlertOctagon, text: 'Atenção imediata', sub: 'Há eventos críticos que precisam ser verificados agora.' }
+    ? { color: RED, Icon: AlertOctagon, text: 'Atenção imediata', sub: 'Há eventos críticos que precisam ser verificados agora.' }
     : st === 'warn'
-      ? { color: AMBER, glow: 'rgba(245,158,11,0.40)', Icon: AlertTriangle, text: 'Requer atenção', sub: 'O sistema está no ar, mas alguns pontos merecem cuidado.' }
-      : { color: GREEN, glow: 'rgba(16,185,129,0.40)', Icon: ShieldCheck, text: 'Tudo funcionando', sub: 'API, banco de dados e conexões operando normalmente.' };
+      ? { color: AMBER, Icon: AlertTriangle, text: 'Requer atenção', sub: 'O sistema está no ar, mas alguns pontos merecem cuidado.' }
+      : { color: GREEN, Icon: ShieldCheck, text: 'Tudo funcionando', sub: 'API, banco de dados e conexões operando normalmente.' };
   const updatedSec = data ? Math.max(0, Math.round((now - new Date(data.generatedAt).getTime()) / 1000)) : null;
   const sys = data?.system;
   const diskPct = sys?.disk ? Math.round((1 - sys.disk.freeBytes / sys.disk.totalBytes) * 100) : null;
@@ -202,22 +202,12 @@ export default function MonitoramentoPage() {
       <style>{CSS}</style>
 
       {/* ── Hero: central de controle ─────────────────────────────── */}
-      <div className="relative overflow-hidden" style={{ background: `linear-gradient(135deg, ${NAVY} 0%, #0B2366 55%, #123A9C 100%)` }}>
-        <div className="absolute inset-0 pointer-events-none" style={{
-          backgroundImage: 'linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px)',
-          backgroundSize: '44px 44px',
-          maskImage: 'linear-gradient(180deg, rgba(0,0,0,0.9), rgba(0,0,0,0.15))',
-          WebkitMaskImage: 'linear-gradient(180deg, rgba(0,0,0,0.9), rgba(0,0,0,0.15))',
-        }} />
-        <div className="absolute -top-40 -left-24 w-[520px] h-[520px] rounded-full pointer-events-none"
-             style={{ background: `radial-gradient(circle, ${statusUi.glow}, transparent 65%)`, transition: 'background .6s' }} />
-
+      <div className="relative" style={{ background: HERO_BG }}>
         <div className="relative px-6 lg:px-9 pt-8 pb-7">
           <div className="flex flex-wrap items-start gap-5">
             <div className="flex items-center gap-5 min-w-0">
               <div className="relative w-[68px] h-[68px] flex-shrink-0 grid place-items-center">
-                <span className="absolute inset-0 rounded-full" style={{ background: statusUi.color, animation: 'monPing 2.4s cubic-bezier(0,0,.2,1) infinite' }} />
-                <span className="absolute inset-0 rounded-full" style={{ background: `radial-gradient(circle at 35% 30%, #ffffff55, ${statusUi.color} 60%)`, boxShadow: `0 0 36px ${statusUi.glow}` }} />
+                <span className="absolute inset-0 rounded-full" style={{ background: statusUi.color }} />
                 <statusUi.Icon size={30} className="relative text-white" />
               </div>
               <div className="min-w-0">
@@ -241,7 +231,7 @@ export default function MonitoramentoPage() {
                 </button>
               </div>
               <div className="flex items-center gap-2 text-[14px]" style={{ color: 'rgba(226,232,240,0.7)' }}>
-                <span className="w-2 h-2 rounded-full" style={{ background: paused ? AMBER : GREEN, animation: paused ? undefined : 'monBreath 1.6s ease-in-out infinite' }} />
+                <span className="w-2 h-2 rounded-full" style={{ background: paused ? AMBER : GREEN, }} />
                 <span className="font-mono-jet">{updatedSec == null ? 'carregando…' : `atualizado há ${updatedSec}s`}</span>
                 <span>·</span>
                 <span>{paused ? 'pausado' : `a cada ${POLL_MS / 1000}s`}</span>
@@ -279,10 +269,9 @@ export default function MonitoramentoPage() {
             {data.alerts.map((a, i) => {
               const crit = a.level === 'critical';
               return (
-                <div key={i} className="mon-rise flex items-center gap-3 pl-4 pr-5 py-3.5 rounded-2xl bg-white relative overflow-hidden"
+                <div key={i} className="mon-rise flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-white relative overflow-hidden"
                      style={{ boxShadow: SHADOW, animationDelay: `${i * 60}ms` }}>
-                  <span className="absolute left-0 top-0 bottom-0 w-1.5" style={{ background: crit ? RED : AMBER }} />
-                  <span className="w-10 h-10 rounded-xl grid place-items-center flex-shrink-0 ml-1.5"
+                  <span className="w-10 h-10 rounded-xl grid place-items-center flex-shrink-0"
                         style={{ background: crit ? '#FEE2E2' : '#FEF3C7', color: crit ? RED_D : AMBER_D }}>
                     {crit ? <AlertOctagon size={20} /> : <AlertTriangle size={20} />}
                   </span>
@@ -320,7 +309,7 @@ export default function MonitoramentoPage() {
               {tabletsByChamber.map(([chamber, list]) => (
                 <div key={chamber}>
                   <p className="text-[13px] font-bold uppercase mb-3 flex items-center gap-2" style={{ color: MUTED, letterSpacing: '0.12em' }}>
-                    {chamber}<span className="flex-1 h-px" style={{ background: LINE }} />
+                    {chamber}
                   </p>
                   <div className="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3">
                     {list.map((t, i) => <TabletCard key={t.id} t={t} now={now} i={i} />)}
@@ -396,7 +385,7 @@ export default function MonitoramentoPage() {
                         <div className="h-2 rounded-full mt-1.5 overflow-hidden" style={{ background: '#F1F5F9' }}>
                           <div className="h-full rounded-full" style={{
                             width: `${Math.max(4, (n / sec24[0][1]) * 100)}%`,
-                            background: hot ? `linear-gradient(90deg, ${RED}, ${RED_D})` : `linear-gradient(90deg, #FDBA74, ${AMBER})`,
+                            background: hot ? RED : AMBER,
                             transition: 'width .6s',
                           }} />
                         </div>
@@ -463,12 +452,8 @@ function HeroKpi({ i, icon, accent, label, value, hint, meter, warn }: {
 }) {
   const bar = warn ? AMBER : accent;
   return (
-    <div className="mon-rise relative rounded-2xl p-4 overflow-hidden backdrop-blur-sm"
-         style={{
-           animationDelay: `${i * 70}ms`,
-           background: 'linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.04))',
-           border: `1px solid ${warn ? 'rgba(245,158,11,0.55)' : 'rgba(255,255,255,0.12)'}`,
-         }}>
+    <div className="mon-rise relative rounded-2xl p-4 overflow-hidden"
+         style={{ animationDelay: `${i * 40}ms`, background: HERO_CARD }}>
       <div className="flex items-center gap-2">
         <span className="w-8 h-8 rounded-lg grid place-items-center" style={{ background: `${accent}26`, color: accent }}>{icon}</span>
         <span className="text-[14px] font-semibold truncate" style={{ color: 'rgba(226,232,240,0.85)' }}>{label}</span>
@@ -476,7 +461,7 @@ function HeroKpi({ i, icon, accent, label, value, hint, meter, warn }: {
       <p className="font-tight text-[30px] font-extrabold mt-3 leading-none text-white tabular-nums" style={{ letterSpacing: '-0.02em' }}>{value}</p>
       {meter != null && (
         <div className="h-1.5 rounded-full mt-3 overflow-hidden" style={{ background: 'rgba(255,255,255,0.12)' }}>
-          <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(3, meter))}%`, background: bar, boxShadow: `0 0 10px ${bar}`, transition: 'width .6s' }} />
+          <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(3, meter))}%`, background: bar, transition: 'width .6s' }} />
         </div>
       )}
       {hint && <p className="text-[13px] mt-2 truncate" style={{ color: 'rgba(203,213,225,0.7)' }}>{hint}</p>}
@@ -490,12 +475,8 @@ function LiveCard({ s, now, i }: { s: LiveS; now: number; i: number }) {
   const r = 42, c = 2 * Math.PI * r;
   return (
     <div className="mon-rise rounded-2xl overflow-hidden bg-white" style={{ boxShadow: SHADOW, border: `1px solid ${LINE}`, animationDelay: `${i * 80}ms` }}>
-      <div className="relative flex items-center gap-3 px-5 py-3 overflow-hidden" style={{ background: 'linear-gradient(90deg, #7F1D1D, #B91C1C 60%, #DC2626)' }}>
-        <span className="absolute inset-y-0 w-1/3 pointer-events-none" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.14), transparent)', animation: 'monSweep 3.2s linear infinite' }} />
-        <span className="relative flex w-2.5 h-2.5">
-          <span className="absolute inset-0 rounded-full bg-white" style={{ animation: 'monPing 1.6s cubic-bezier(0,0,.2,1) infinite' }} />
-          <span className="relative w-2.5 h-2.5 rounded-full bg-white" />
-        </span>
+      <div className="relative flex items-center gap-3 px-5 py-3" style={{ background: RED_D }}>
+        <span className="w-2.5 h-2.5 rounded-full bg-white" style={{ animation: 'monBreath 2s ease-in-out infinite' }} />
         <span className="relative text-[13px] font-extrabold uppercase text-white" style={{ letterSpacing: '0.2em' }}>Ao vivo</span>
         <span className="relative ml-auto font-mono-jet text-[18px] font-bold text-white tabular-nums">{s.startedAt ? clock(elapsed) : '—'}</span>
       </div>
@@ -526,7 +507,7 @@ function LiveCard({ s, now, i }: { s: LiveS; now: number; i: number }) {
       </div>
 
       {s.voting && (
-        <div className="mx-5 mb-5 rounded-xl px-4 py-3" style={{ background: 'linear-gradient(90deg, #EFF6FF, #E0E7FF)' }}>
+        <div className="mx-5 mb-5 rounded-xl px-4 py-3" style={{ background: '#EFF6FF' }}>
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-lg grid place-items-center flex-shrink-0 text-white" style={{ background: BLUE }}><Vote size={18} /></span>
             <div className="min-w-0 flex-1">
@@ -552,9 +533,8 @@ function TabletCard({ t, now, i }: { t: TabletRow; now: number; i: number }) {
   const batColor = lowBat ? RED : t.batteryLevel != null && t.batteryLevel <= 50 ? AMBER : GREEN;
   const dim = !t.online;
   return (
-    <div className="mon-rise relative rounded-2xl bg-white p-4 pl-5 overflow-hidden transition-shadow hover:shadow-md"
+    <div className="mon-rise relative rounded-2xl bg-white p-4 overflow-hidden transition-shadow hover:shadow-md"
          style={{ border: `1px solid ${LINE}`, boxShadow: SHADOW, animationDelay: `${Math.min(i, 12) * 40}ms` }}>
-      <span className="absolute left-0 top-0 bottom-0 w-1" style={{ background: s.color }} />
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className="text-[16px] font-bold truncate" style={{ color: INK }}>{t.label || t.name || 'Tablet'}</p>
@@ -562,7 +542,7 @@ function TabletCard({ t, now, i }: { t: TabletRow; now: number; i: number }) {
         </div>
         <span className="flex items-center gap-1.5 text-[13px] font-bold px-2 py-1 rounded-lg flex-shrink-0" style={{ background: s.bg, color: s.dark }}>
           {s.key === 'online'
-            ? <span className="relative flex w-2 h-2"><span className="absolute inset-0 rounded-full" style={{ background: GREEN, animation: 'monPing 2s cubic-bezier(0,0,.2,1) infinite' }} /><span className="relative w-2 h-2 rounded-full" style={{ background: GREEN }} /></span>
+            ? <span className="w-2 h-2 rounded-full" style={{ background: GREEN }} />
             : <s.Icon size={13} />}
           {s.label}
         </span>
