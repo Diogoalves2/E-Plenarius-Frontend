@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { Users, CheckCircle2, Loader2, AlertCircle, Bell } from 'lucide-react';
+import { CheckCircle2, Loader2, AlertCircle, Bell, UserCheck } from 'lucide-react';
+import { useDialog } from '@/components/ui/Dialog';
 import { useSocket } from '@/hooks/useSocket';
 import api from '@/lib/api';
 
@@ -19,6 +20,10 @@ export default function QuorumPage() {
   const [confirming, setConfirming] = useState(false);
   const [quorumAlert, setQuorumAlert] = useState(false);
   const { on, socket } = useSocket(session?.id ?? null);
+  const dialog = useDialog();
+  const [marking, setMarking] = useState<string | null>(null);
+  // Presença manual: só o presidente (a automática segue pela entrada no tablet)
+  const canMark = user?.role === 'presidente';
 
   const reload = useCallback(async () => {
     if (!user?.chamberId) return;
@@ -72,6 +77,23 @@ export default function QuorumPage() {
       await api.post(`/sessions/${session.id}/presence`);
       setPresences(prev => { const next = new Set<string>(Array.from(prev)); next.add(user.id); return next; });
     } finally { setConfirming(false); }
+  }
+
+  async function markPresence(v: Vereador) {
+    if (!session) return;
+    const ok = await dialog.confirm({
+      title: `Marcar presença de ${v.name}?`,
+      message: 'A presença conta para o quórum e fica registrada na auditoria em seu nome.',
+      confirmLabel: 'Marcar presença',
+    });
+    if (!ok) return;
+    setMarking(v.id);
+    try {
+      await api.post(`/sessions/${session.id}/presence/${v.id}`);
+      setPresences(prev => { const next = new Set<string>(Array.from(prev)); next.add(v.id); return next; });
+    } catch (err: any) {
+      await dialog.alert({ title: 'Não foi possível marcar a presença', message: err?.response?.data?.message || 'Tente novamente.' });
+    } finally { setMarking(null); }
   }
 
   const presentCount = presences.size;
@@ -153,8 +175,9 @@ export default function QuorumPage() {
         {vereadores.map((v) => {
           const present = presences.has(v.id);
           return (
-            <div key={v.id} className="bg-white rounded-xl p-4 flex items-center gap-3 transition-opacity"
-                 style={{ border: '1px solid rgba(15,23,42,0.08)', opacity: present ? 1 : 0.45 }}>
+            <div key={v.id} className="bg-white rounded-xl p-4 flex items-center gap-3"
+                 style={{ border: '1px solid rgba(15,23,42,0.08)' }}>
+              <div className="flex items-center gap-3 flex-1 min-w-0 transition-opacity" style={{ opacity: present ? 1 : 0.45 }}>
               <MemberAvatar v={v} size={44} present={present} />
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-sm truncate" style={{ color: '#0B1220' }}>{v.name}</p>
@@ -162,10 +185,21 @@ export default function QuorumPage() {
                   {v.party}{v.party && v.role ? ' · ' : ''}{(v as any).title || (v.role === 'presidente' ? 'Presidente' : v.role === 'vice_presidente' ? 'Vice-presidente' : v.role === 'secretaria' ? 'Servidor(a)' : 'Vereador')}
                 </p>
               </div>
+              </div>
+              {!present && canMark && ['vereador', 'presidente', 'vice_presidente'].includes(v.role) ? (
+                <button onClick={() => markPresence(v)} disabled={marking !== null}
+                        className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg flex-shrink-0 transition-colors hover:bg-blue-50 disabled:opacity-60"
+                        style={{ color: '#1447E6', border: '1px solid rgba(20,71,230,0.3)' }}
+                        aria-label={`Marcar presença de ${v.name}`}>
+                  {marking === v.id ? <Loader2 size={13} className="animate-spin" /> : <UserCheck size={13} />}
+                  Marcar presença
+                </button>
+              ) : (
               <span className="text-[10px] font-mono-jet font-semibold px-1.5 py-0.5 rounded flex-shrink-0"
                     style={{ background: present ? 'rgba(16,185,129,0.1)' : 'rgba(15,23,42,0.06)', color: present ? '#059669' : '#8A94A2' }}>
                 {present ? 'PRES' : 'AUS'}
               </span>
+              )}
             </div>
           );
         })}
