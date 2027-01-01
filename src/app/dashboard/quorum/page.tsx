@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { CheckCircle2, Loader2, AlertCircle, Bell, UserCheck } from 'lucide-react';
+import { CheckCircle2, Loader2, AlertCircle, Bell, UserCheck, UserX } from 'lucide-react';
 import { useDialog } from '@/components/ui/Dialog';
 import { useSocket } from '@/hooks/useSocket';
 import api from '@/lib/api';
@@ -22,7 +22,7 @@ export default function QuorumPage() {
   const { on, socket } = useSocket(session?.id ?? null);
   const dialog = useDialog();
   const [marking, setMarking] = useState<string | null>(null);
-  // Presença manual: só o presidente (a automática segue pela entrada no tablet)
+  // Marcar/desmarcar presença manualmente: só o presidente (a automática segue pela entrada no tablet)
   const canMark = user?.role === 'presidente';
 
   const reload = useCallback(async () => {
@@ -93,6 +93,23 @@ export default function QuorumPage() {
       setPresences(prev => { const next = new Set<string>(Array.from(prev)); next.add(v.id); return next; });
     } catch (err: any) {
       await dialog.alert({ title: 'Não foi possível marcar a presença', message: err?.response?.data?.message || 'Tente novamente.' });
+    } finally { setMarking(null); }
+  }
+
+  async function unmarkPresence(v: Vereador) {
+    if (!session) return;
+    const ok = await dialog.confirm({
+      title: `Desmarcar presença de ${v.name}?`, tone: 'danger',
+      message: 'A presença sai do quórum e a ação fica registrada na auditoria em seu nome.',
+      confirmLabel: 'Desmarcar presença',
+    });
+    if (!ok) return;
+    setMarking(v.id);
+    try {
+      await api.delete(`/sessions/${session.id}/presence/${v.id}`);
+      setPresences(prev => { const next = new Set<string>(Array.from(prev)); next.delete(v.id); return next; });
+    } catch (err: any) {
+      await dialog.alert({ title: 'Não foi possível desmarcar a presença', message: err?.response?.data?.message || 'Tente novamente.' });
     } finally { setMarking(null); }
   }
 
@@ -193,6 +210,14 @@ export default function QuorumPage() {
                         aria-label={`Marcar presença de ${v.name}`}>
                   {marking === v.id ? <Loader2 size={13} className="animate-spin" /> : <UserCheck size={13} />}
                   Marcar presença
+                </button>
+              ) : present && canMark ? (
+                <button onClick={() => unmarkPresence(v)} disabled={marking !== null}
+                        className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg flex-shrink-0 transition-colors hover:bg-red-50 disabled:opacity-60"
+                        style={{ color: '#DC2626', border: '1px solid rgba(220,38,38,0.3)' }}
+                        aria-label={`Desmarcar presença de ${v.name}`}>
+                  {marking === v.id ? <Loader2 size={13} className="animate-spin" /> : <UserX size={13} />}
+                  Desmarcar
                 </button>
               ) : (
               <span className="text-[10px] font-mono-jet font-semibold px-1.5 py-0.5 rounded flex-shrink-0"
